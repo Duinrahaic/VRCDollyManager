@@ -1,106 +1,71 @@
 ﻿@using System.Windows.Forms
+@using VRCDollyManager.Services
 <button @onclick="StartListening"
-        @onkeydown="HandleKeyDown"
+        @onkeycapture="HandleKeyDown"
+        @onkeycapture:preventDefault="_isListening"
         @onkeyup="HandleKeyUp"
         tabindex="0"
         class="btn btn-primary" style="margin-right: 0; min-width: 150px;">
-    @(isListening ? (previewText ?? "Press a key...") : displayText)
+    @(_isListening ? (_preview ?? "Press a key...") : Text)
 </button>
 
 @code {
-    private bool isListening;
-    private string displayText = "Set Keybind";
-    private string? previewText;
+    // Chromium reports this code while an input method handles the key, so the real key is unknown.
+    private const Keys InputMethodKey = Keys.ProcessKey;
 
-     [Parameter] public string InitialText { get; set; } = "Set Keybind";
+    private bool _isListening;
+    private string? _preview;
+    private Keys _key;
+    private uint _modifiers;
+
+    /// <summary>The saved hotkey.</summary>
+    [Parameter] public string Text { get; set; } = string.Empty;
 
     [Parameter] public EventCallback<(Keys key, uint modifiers)> OnKeyCaptured { get; set; }
 
-    private const uint MOD_ALT     = 0x0001;
-    private const uint MOD_CONTROL = 0x0002;
-    private const uint MOD_SHIFT   = 0x0004;
-
-    protected override void OnInitialized()
-    {
-        displayText = InitialText;
-    }
-
     private void StartListening()
     {
-        isListening = true;
-        previewText = null;
+        _isListening = true;
+        _preview = null;
+        _key = Keys.None;
     }
 
-    private async Task HandleKeyDown(KeyboardEventArgs e)
+    private async Task HandleKeyDown(KeyCaptureEventArgs e)
     {
-        if (!isListening)
+        if (!_isListening)
             return;
 
-        if (e.Key == "Meta")
-            return;
+        var key = (Keys)e.KeyCode;
 
         // Escape = unbind
-        if (e.Key == "Escape")
+        if (key == Keys.Escape)
         {
-            isListening = false;
-            previewText = null;
-            displayText = "Unbound";
-
-            if (OnKeyCaptured.HasDelegate)
-                await OnKeyCaptured.InvokeAsync((Keys.None, 0));
+            _isListening = false;
+            await OnKeyCaptured.InvokeAsync((Keys.None, 0));
             return;
         }
 
-        // Collect modifiers
+        if (key is Keys.None or Keys.LWin or Keys.RWin or InputMethodKey)
+            return;
+
         uint modifiers = 0;
-        if (e.CtrlKey)  modifiers |= MOD_CONTROL;
-        if (e.AltKey)   modifiers |= MOD_ALT;
-        if (e.ShiftKey) modifiers |= MOD_SHIFT;
+        if (e.CtrlKey)  modifiers |= KeypressWatcherService.MOD_CONTROL;
+        if (e.AltKey)   modifiers |= KeypressWatcherService.MOD_ALT;
+        if (e.ShiftKey) modifiers |= KeypressWatcherService.MOD_SHIFT;
 
-        // Live preview updates
-        if (e.Key is "Control" or "Shift" or "Alt")
-        {
-            previewText = FormatModifiers(modifiers);
-            return;
-        }
-
-        previewText = $"{(modifiers != 0 ? FormatModifiers(modifiers) + "+" : "")}{e.Key}";
+        var isModifier = key is Keys.ControlKey or Keys.ShiftKey or Keys.Menu;
+        _key = isModifier ? Keys.None : key;
+        _modifiers = modifiers;
+        _preview = KeypressWatcherService.FormatHotkey(_key, _modifiers);
     }
 
+    // Saves on release, so that Space and Enter don't also click the button.
     private async Task HandleKeyUp(KeyboardEventArgs e)
     {
-        if (!isListening)
+        if (!_isListening || _key == Keys.None || e.Key is "Control" or "Shift" or "Alt" or "Meta")
             return;
 
-        if (previewText == null)
-            return;
-
-        // Finalize when a non-modifier is released
-        if (e.Key is not ("Control" or "Shift" or "Alt" or "Meta"))
-        {
-            isListening = false;
-            displayText = previewText;
-            previewText = null;
-
-            // Save hotkey
-            uint modifiers = 0;
-            if (e.CtrlKey)  modifiers |= MOD_CONTROL;
-            if (e.AltKey)   modifiers |= MOD_ALT;
-            if (e.ShiftKey) modifiers |= MOD_SHIFT;
-
-            if (Enum.TryParse<Keys>(e.Key, true, out var key))
-                await OnKeyCaptured.InvokeAsync((key, modifiers));
-            else
-                await OnKeyCaptured.InvokeAsync((Keys.None, modifiers));
-        }
-    }
-
-    private static string FormatModifiers(uint mods)
-    {
-        var parts = new List<string>();
-        if ((mods & MOD_CONTROL) != 0) parts.Add("Ctrl");
-        if ((mods & MOD_ALT)     != 0) parts.Add("Alt");
-        if ((mods & MOD_SHIFT)   != 0) parts.Add("Shift");
-        return string.Join("+", parts);
+        _isListening = false;
+        await OnKeyCaptured.InvokeAsync((_key, _modifiers));
     }
 }
