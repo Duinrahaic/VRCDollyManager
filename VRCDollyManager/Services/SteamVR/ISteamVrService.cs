@@ -2,7 +2,7 @@ using VRCDollyManager.Models;
 
 namespace VRCDollyManager.Services.SteamVR;
 
-public interface ISteamVrService 
+public interface ISteamVrService
 {
     /// <summary>
     /// Raised whenever the SteamVR application manifest is added or removed.
@@ -17,7 +17,7 @@ public interface ISteamVrService
     /// whether the openvr is connected (<c>true</c>) or disconnected (<c>false</c>).
     /// </summary>
     public event EventHandler<SteamVrMonitorChangeEvent>? StateChanged;
-    
+
     /// <summary>
     /// Checks whether the VR application identified by <see cref="AppConstants.VrApplicationName"/>
     /// is currently registered with SteamVR.

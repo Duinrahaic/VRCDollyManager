@@ -10,6 +10,6 @@ public static class AppFlags
         {
             IsVRMode = true;
         }
-        
+
     }
 }

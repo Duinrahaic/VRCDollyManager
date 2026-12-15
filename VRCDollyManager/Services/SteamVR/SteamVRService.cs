@@ -30,13 +30,13 @@ namespace VRCDollyManager.Services.SteamVR
         private readonly ILogger<SteamVrService> _logger;
         private Task? _pollingTask;
         private CancellationTokenSource? _cts;
-        
+
         /// <summary>
         /// Defines if OpenVr is connected (<c>true</c>) or disconnected (<c> false </c>)
         /// </summary>
         /// <returns><c>true</c> if connected; <c>false</c> if disconnected.</returns>
         public bool IsInitialized { get; private set; } = false;
-        
+
 
         /// <summary>
         /// Creates a new instance of <see cref="SteamVrService"/>.
@@ -182,7 +182,7 @@ namespace VRCDollyManager.Services.SteamVR
         /// </summary>
         private void Shutdown()
         {
-            _logger.LogInformation("Shutdown requested by SteamVR. VR mode: " + (AppFlags.IsVRMode ?  "Enabled" : "Disabled"));
+            _logger.LogInformation("Shutdown requested by SteamVR. VR mode: " + (AppFlags.IsVRMode ? "Enabled" : "Disabled"));
             StateChanged?.Invoke(this, new SteamVrMonitorChangeEvent(false));
             if (!AppFlags.IsVRMode) return;
             StopPolling();
@@ -225,8 +225,8 @@ namespace VRCDollyManager.Services.SteamVR
                     {
                         Initialize();
                     }
-                    else if (IsInitialized 
-                             && OpenVR.System != null 
+                    else if (IsInitialized
+                             && OpenVR.System != null
                              && OpenVR.System.PollNextEvent(ref evt, eventSize))
                     {
                         if (evt.eventType == (uint)EVREventType.VREvent_Quit)
@@ -243,7 +243,7 @@ namespace VRCDollyManager.Services.SteamVR
                 Thread.Sleep(100);
             }
         }
-        
+
         private void StartPolling()
         {
             if (_pollingTask is { IsCompleted: false })

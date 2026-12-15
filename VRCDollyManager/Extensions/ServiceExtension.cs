@@ -10,7 +10,7 @@ public static class ServiceExtension
 {
     public static IServiceCollection RegisterServices(this IServiceCollection services)
     {
-        
+
         services.AddLogging(builder =>
         {
             builder.AddConsole();
@@ -24,13 +24,13 @@ public static class ServiceExtension
         services.AddDbContextFactory<DollyDbContext>(options =>
             options.UseSqlite(@$"Data Source={DollyExtensions.GetDollyDbPath()}"));
 
-        
+
         services.AddSingleton<IOscService, OscService>();
         services.AddSingleton<NotificationService>();
         services.AddSingleton<ISteamVrService, SteamVrService>();
         services.AddSingleton<DollyFileWatcherService>();
         services.AddSingleton<IKeypressWatcherService, KeypressWatcherService>();
-        
+
         return services;
     }
     public static IHost BuildApp(this HostApplicationBuilder builder)
@@ -38,8 +38,8 @@ public static class ServiceExtension
         var host = builder.Build();
 
         _ = host.Services.GetRequiredService<DollyFileWatcherService>();
-        
+
         return host;
     }
- 
+
 }
