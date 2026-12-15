@@ -39,6 +39,12 @@ public static class DollyManagerFilePaths
     /// </summary>
     public static string GetCameraPathsFolder() =>
         Path.Combine(GetVRChatFolder(), "CameraPaths");
+
+    /// <summary>
+    /// Gets the path to the update settings file inside the DollyManager folder.
+    /// </summary>
+    public static string GetUpdateSettingsPath() =>
+        Path.Combine(GetDollyManagerFolder(), "vdm_updates.json");
     
     
     public static string GetVDMConfigPath() =>
