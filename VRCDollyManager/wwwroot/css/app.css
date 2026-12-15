@@ -475,6 +475,9 @@ button.toggle.inactive {
 button.toggle.inactive:hover {
   background: #1E1E1E;
 }
+button.toggle.surface.inactive:disabled {
+  color: rgba(255, 255, 255, 0.5);
+}
 
 .dolly-form-container {
   display: flex;
@@ -799,6 +802,7 @@ ul {
   align-items: center;
   justify-content: start;
   flex-grow: 1;
+  min-width: 0;
 }
 .notification .message {
   background: #1E1E1E;
@@ -811,6 +815,10 @@ ul {
   align-items: center;
   justify-content: start;
   width: 100%;
+  box-sizing: border-box;
+}
+.notification .message > svg {
+  flex-shrink: 0;
 }
 .notification .message.error {
   background-color: #CF6679;

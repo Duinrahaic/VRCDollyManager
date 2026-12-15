@@ -8,6 +8,7 @@
 @inject IKeypressWatcherService KeypressService
 @inject DollyPlayerService Player
 @inject DollyChainPlayer ChainPlayer
+@inject NotificationService Notifications
 
 <div class="app-frame-header">
     @*<h1>VRC Dolly Manager </h1>*@
@@ -35,13 +36,13 @@
                 <Blazicon Svg="@(Lucide.PersonStanding)"/>
                 Relative
             </button>
-            <button disabled="@(_selectedDolly == null)" @onclick="LoadDolly">
+            <button disabled="@(_selectedDolly == null || !OSC.IsConnected)" @onclick="LoadDolly">
                 <Blazicon Svg="@(Lucide.MonitorDown)"/>
                 Load
             </button>
             @if (!Player.IsPlaying)
             {
-                <button @onclick="Play">                 
+                <button disabled="@(!OSC.IsConnected)" @onclick="Play">
                     <Blazicon Svg="@(Lucide.Play)"/>
                     Play
                 </button> 

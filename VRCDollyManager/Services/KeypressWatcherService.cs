@@ -177,23 +177,37 @@ public class KeypressWatcherService : IKeypressWatcherService
         if (_registeredKey == Keys.None)
             return "Unbound";
 
+        return FormatHotkey(_registeredKey, _registeredModifiers);
+    }
+
+    public static string FormatHotkey(Keys key, uint modifiers)
+    {
         var parts = new List<string>();
 
-        if ((_registeredModifiers & MOD_CONTROL) != 0)
+        if ((modifiers & MOD_CONTROL) != 0)
             parts.Add("Ctrl");
-        if ((_registeredModifiers & MOD_ALT) != 0)
+        if ((modifiers & MOD_ALT) != 0)
             parts.Add("Alt");
-        if ((_registeredModifiers & MOD_SHIFT) != 0)
+        if ((modifiers & MOD_SHIFT) != 0)
             parts.Add("Shift");
-        if ((_registeredModifiers & MOD_WIN) != 0)
+        if ((modifiers & MOD_WIN) != 0)
             parts.Add("Win");
+        if (key != Keys.None)
+            parts.Add(GetKeyName(key));
 
-        parts.Add(_registeredKey.ToString());
-        if (parts.Count == 1)
-        {
-            return parts[0];
-        }
         return string.Join("+", parts);
+    }
+
+    private static string GetKeyName(Keys key)
+    {
+        // Keys calls these "Next" and "Capital".
+        if (key == Keys.PageDown) return nameof(Keys.PageDown);
+        if (key == Keys.CapsLock) return nameof(Keys.CapsLock);
+
+        // Digits and punctuation show what the key types; Keys calls them "D1" and "OemMinus".
+        var isCharacter = key is >= Keys.D0 and <= Keys.D9 or >= Keys.OemSemicolon and <= Keys.OemBackslash;
+        var character = isCharacter ? (char)MapVirtualKey((uint)key, MAPVK_VK_TO_CHAR) : '\0';
+        return character != '\0' ? character.ToString() : key.ToString();
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -214,6 +228,11 @@ public class KeypressWatcherService : IKeypressWatcherService
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
+
+    private const uint MAPVK_VK_TO_CHAR = 2;
+
+    [DllImport("user32.dll")]
+    private static extern uint MapVirtualKey(uint uCode, uint uMapType);
 
     [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
     private static extern IntPtr GetModuleHandle(string? lpModuleName);

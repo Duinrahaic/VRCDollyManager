@@ -26,6 +26,7 @@ public class DollyPlayerService : IDisposable
     {
         _osc = osc;
         _osc.OnOscMessageReceived += OnOscMessageReceived;
+        _osc.OnConnectionStateChanged += OnConnectionStateChanged;
     }
 
     public bool IsPlaying { get; private set; }
@@ -76,7 +77,12 @@ public class DollyPlayerService : IDisposable
     /// <summary>Starts playback immediately, skipping <see cref="Delay"/>.</summary>
     public void PlayNow() => _osc.SendMessage("/dolly/Play", true);
 
-    public void Stop() => _osc.SendMessage("/dolly/Play", false);
+    /// <summary>Stops playback. Doesn't wait for VRChat to confirm, so the player can't get stuck as playing.</summary>
+    public void Stop()
+    {
+        _osc.SendMessage("/dolly/Play", false);
+        SetPlaying(false);
+    }
 
     public void SetLookAtMe(bool enabled) => _osc.SendMessage("/usercamera/LookAtMe", enabled);
 
@@ -112,9 +118,8 @@ public class DollyPlayerService : IDisposable
         switch (e.Message.Address)
         {
             case "/dolly/Play":
-                IsPlaying = value;
+                SetPlaying(value);
                 PlaybackChanged?.Invoke(this, value);
-                StateChanged?.Invoke(this, EventArgs.Empty);
                 break;
             case "/usercamera/LookAtMe":
                 LookAtMe = value;
@@ -122,8 +127,20 @@ public class DollyPlayerService : IDisposable
         }
     }
 
+    private void OnConnectionStateChanged(object? sender, OSCServiceConnectionEvent e)
+    {
+        if (!e.Connected) SetPlaying(false);
+    }
+
+    private void SetPlaying(bool playing)
+    {
+        IsPlaying = playing;
+        StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     public void Dispose()
     {
         _osc.OnOscMessageReceived -= OnOscMessageReceived;
+        _osc.OnConnectionStateChanged -= OnConnectionStateChanged;
     }
 }
