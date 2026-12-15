@@ -47,9 +47,14 @@ jobs:
           "### Dolly Manager $version" >> $env:GITHUB_STEP_SUMMARY
 
       - name: Set up .NET
+        id: dotnet
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '8.0.x'
+
+      # The runner also has newer SDKs, and dotnet picks the newest unless global.json says otherwise.
+      - name: Use the .NET 8 SDK
+        run: dotnet new globaljson --sdk-version ${{ steps.dotnet.outputs.dotnet-version }} --roll-forward latestFeature
 
       - name: Publish Dolly Manager for Windows
         run: dotnet publish VRCDollyManager/VRCDollyManager.csproj --configuration Release --runtime win-x64 --self-contained --output ./publish -p:Version=$env:DEV_VERSION
