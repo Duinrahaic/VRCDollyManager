@@ -400,6 +400,12 @@ button:disabled {
   color: rgba(255, 255, 255, 0.5);
   cursor: not-allowed;
 }
+button.danger {
+  background-color: #d2190b;
+}
+button.danger:hover {
+  background-color: #ba160a;
+}
 button.dolly-option {
   background: transparent;
   color: gray;
