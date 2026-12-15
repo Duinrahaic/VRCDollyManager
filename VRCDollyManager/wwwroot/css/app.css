@@ -568,60 +568,29 @@ ul {
   overflow: hidden;
 }
 
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-.spin {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes slideIn {
-  from {
-    transform: translateY(100%);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-@keyframes slideOut {
-  from {
-    transform: translateY(0);
-    opacity: 1;
-  }
-  to {
-    transform: translateY(100%);
-    opacity: 0;
-  }
-}
 .notification {
-  display: flex;
-  align-items: center;
-  justify-content: start;
-  flex-grow: 1;
-  min-width: 0;
+  position: absolute;
+  left: 16px;
+  bottom: 52px;
+  max-width: calc(100% - 32px);
+  z-index: 10;
 }
 .notification .message {
-  background: #1E1E1E;
-  color: #FFFFFF;
-  border-radius: 8px;
-  padding: 2px 12px;
   display: flex;
-  flex-direction: row;
-  gap: 8px;
   align-items: center;
-  justify-content: start;
-  width: 100%;
-  box-sizing: border-box;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  background: #353535;
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  overflow-wrap: anywhere;
 }
-.notification .message > svg {
+.notification .message svg {
   flex-shrink: 0;
+  width: 20px;
+  height: 20px;
 }
 .notification .message.error {
   background-color: #d2190b;
@@ -635,39 +604,35 @@ ul {
   background-color: #2196F3;
   color: #FFFFFF;
 }
-.notification .message .message-content {
-  flex-grow: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.notification .message .message-content svg {
-  height: 20px;
-}
 
 .social-media {
   display: flex;
-  flex-direction: row;
-  gap: 8px;
-  padding: 0 4px;
   align-items: center;
-  justify-content: center;
+  gap: 8px;
+  margin-left: auto;
 }
 .social-media .social-button {
   padding: 4px;
   color: #E0E0E0;
-  cursor: pointer;
   background: transparent;
-}
-.social-media .social-button.inactive {
-  color: red !important;
 }
 .social-media .social-button.active {
   color: #03DAC6;
 }
 .social-media .social-button:hover {
-  background: #1E1E1E;
-  border-radius: 8px;
+  background: #353535;
+}
+.social-media .connection {
+  display: flex;
+  padding: 4px;
+  color: #F44336;
+}
+.social-media .connection.active {
+  color: #03DAC6;
+}
+.social-media .connection svg {
+  width: 20px;
+  height: 20px;
 }
 
 .modal-container {

@@ -1,11 +1,13 @@
 ﻿@using VRCDollyManager.Services.OSC
 @inject IOscService OscService
 @implements IDisposable
-<button class="social-button @(OscService.IsConnected ? "active" : "inactive")">
+<span class="connection @(OscService.IsConnected ? "active" : "inactive")" role="img" title="@Title" aria-label="@Title">
     <Blazicon Svg="Lucide.Signal"/>
-</button>
+</span>
 
 @code {
+    private string Title => OscService.IsConnected ? "VRChat is connected" : "VRChat isn't connected";
+
     protected override void OnInitialized()
     {
         OscService.OnConnectionStateChanged += UpdateConnection;

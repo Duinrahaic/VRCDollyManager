@@ -11,9 +11,8 @@
 @inject NotificationService Notifications
 
 <div class="app-frame-header">
-    @*<h1>VRC Dolly Manager </h1>*@
-    <img src="images/DollyManagerLogo.png" alt="Logo" class="logo"/>
-    <button id="refresh" @onclick="RefreshButton" class="@(_onRefresh ? "refreshing" : "")">
+    <img src="images/DollyManagerLogo.png" alt="Dolly Manager" class="logo"/>
+    <button id="refresh" title="Refresh" aria-label="Refresh" @onclick="RefreshButton" class="@(_onRefresh ? "refreshing" : "")">
         <Blazicon Svg="Lucide.RefreshCw"/>
     </button>
     <SearchBar OnSearch="OnFilterUpdate"/>
@@ -32,7 +31,8 @@
     </div>
     <div class="app-frame-content">
         <div id="options" class="app-frame-row" style="background:none;">
-            <button class="@(Player.Relative ? "active" : "inactive")" @onclick="() => Player.Relative = !Player.Relative">
+            <button class="toggle @(Player.Relative ? "active" : "inactive")" aria-pressed="@(Player.Relative ? "true" : "false")"
+                    @onclick="() => Player.Relative = !Player.Relative">
                 <Blazicon Svg="@(Lucide.PersonStanding)"/>
                 Relative
             </button>
@@ -55,17 +55,16 @@
                 </button>
             }
 
-            <button class="inactive" style="padding: 4px;"@onclick="DecrementDelay">
-                <Blazicon Svg="@(Lucide.CircleChevronLeft)"/>
-            </button>
-            <input class="number" type="number" max="@DollyPlayerService.MaxDelay" min="0" step="1"
-                   @bind="Delay"/>
-            <button class="inactive"style="padding: 4px;" @onclick="IncrementDelay">
-                <Blazicon Svg="@(Lucide.CircleChevronRight)"/>
-            </button>
-            
-            
-            <NotificationBar/>
+            <div class="stepper" title="Delay in seconds">
+                <Blazicon Svg="@(Lucide.Timer)"/>
+                <button class="toggle surface inactive" aria-label="Less delay" disabled="@(Delay == 0)" @onclick="DecrementDelay">
+                    <Blazicon Svg="@(Lucide.Minus)"/>
+                </button>
+                <input type="number" aria-label="Delay in seconds" max="@DollyPlayerService.MaxDelay" min="0" step="1" @bind="Delay"/>
+                <button class="toggle surface inactive" aria-label="More delay" disabled="@(Delay == DollyPlayerService.MaxDelay)" @onclick="IncrementDelay">
+                    <Blazicon Svg="@(Lucide.Plus)"/>
+                </button>
+            </div>
             <div class="social-media">
                 <UpdateButton/>
                 <OSCButton/>
@@ -73,4 +72,5 @@
             </div>
         </div>
     </div>
+    <NotificationBar/>
 </div>

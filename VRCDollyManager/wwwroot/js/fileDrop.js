@@ -6,13 +6,19 @@
         return;
     }
 
+    const overlay = document.getElementById('fileDrop');
+    appElement.addEventListener('dragenter', (event) => {
+        if (event.dataTransfer.types.includes('Files')) overlay.style.display = 'flex';
+    });
+    overlay.addEventListener('dragleave', () => overlay.style.display = 'none');
+
     appElement.addEventListener('dragover', (event) => {
         event.preventDefault(); // Prevent default to allow drop
     });
 
     appElement.addEventListener('drop', async (event) => {
         event.preventDefault();
-
+        overlay.style.display = 'none';
 
         if (event.dataTransfer.files.length > 0) {
             const file = event.dataTransfer.files[0];

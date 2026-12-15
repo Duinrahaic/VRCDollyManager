@@ -1,19 +1,11 @@
 ﻿<div id="search" class="search-bar">
-    <div class="search-input @Selected">
-        <Blazicon Svg="Lucide.Search"/>
-        <input placeholder="Search Dolly Paths..."
-               onfocusin="(() => _focused = true; )"
-               onfocusout="(() => _focused = false; )"
-               @oninput="OnInput"/>
-    </div>
+    <Blazicon Svg="Lucide.Search"/>
+    <input placeholder="Search" aria-label="Search" @oninput="OnInput"/>
 </div>
 
 @code
 {
     [Parameter] public EventCallback<string> OnSearch { get; set; }
-
-    private bool _focused = false;
-    private string Selected => _focused ? "selected" : "";
 
     private void OnInput(ChangeEventArgs e)
     {

@@ -3,34 +3,42 @@
 .social-media
 {
   display: flex;
-  flex-direction: row;
-  gap: 8px;
-  padding: 0 4px;
   align-items: center;
-  justify-content: center;
-  
+  gap: 8px;
+  margin-left: auto;
+
   .social-button
   {
-	padding: 4px;
-	color: $on-background;
-	cursor: pointer;
-	background: transparent;
-	
-	&.inactive
-	{
-	  color: red !important;
-	}
-	
-	&.active
-	{
-	  color: $secondary;
-	}
-	
-	&:hover
-	{
-	  background: $surface;
-	  border-radius: 8px;
-	}
-	
+    padding: 4px;
+    color: $on-background;
+    background: transparent;
+
+    &.active
+    {
+      color: $secondary;
+    }
+
+    &:hover
+    {
+      background: $control;
+    }
+  }
+
+  .connection
+  {
+    display: flex;
+    padding: 4px;
+    color: $danger;
+
+    &.active
+    {
+      color: $secondary;
+    }
+
+    svg
+    {
+      width: 20px;
+      height: 20px;
+    }
   }
 }
