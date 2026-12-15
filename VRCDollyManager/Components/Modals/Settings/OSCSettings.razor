@@ -6,13 +6,13 @@
 <div class="settings-group">
     <div class="settings-group-label">
         <Blazicon Svg="Lucide.Signal"></Blazicon>
-        <label>OSCQuery</label>
+        <label>VRChat</label>
         <SettingsIndicator Color="@(GetConnectionStatus())"
                            Label="@(GetConnectionLabel())"/>
     </div>
     <div class="settings-group-content">
         <div class="settings-item">
-            <label>Listening Port</label>
+            <label>OSC port</label>
             <div class="value">
                 @GetPortLabel()
             </div>

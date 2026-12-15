@@ -13,7 +13,7 @@
         }
         else
         {
-            <button @onclick="Updates.CheckAsync" disabled="@(Updates.Status is UpdateStatus.Checking or UpdateStatus.Downloading)"> <Blazicon Svg="Lucide.RefreshCw"/> Check now </button>
+            <button class="quiet" @onclick="Updates.CheckAsync" disabled="@(Updates.Status is UpdateStatus.Checking or UpdateStatus.Downloading)"> <Blazicon Svg="Lucide.RefreshCw"/> Check now </button>
         }
     </div>
     <div class="settings-item">
@@ -22,11 +22,11 @@
     </div>
     <div class="settings-item">
         <label>Channel</label>
-        <div class="value" role="group" aria-label="Channel">
+        <div class="segmented" role="group" aria-label="Channel">
             @foreach (var channel in Enum.GetValues<UpdateChannel>())
             {
                 var selected = Updates.Channel == channel;
-                <button class="toggle @(selected ? "active" : "inactive")" style="margin-right: 0;" aria-pressed="@(selected ? "true" : "false")"
+                <button class="toggle @(selected ? "active" : "inactive")" aria-pressed="@(selected ? "true" : "false")"
                         @onclick="() => Updates.SetChannelAsync(channel)">@channel</button>
             }
         </div>

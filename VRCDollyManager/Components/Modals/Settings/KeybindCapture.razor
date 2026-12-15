@@ -5,7 +5,7 @@
         @onkeycapture:preventDefault="_isListening"
         @onkeyup="HandleKeyUp"
         tabindex="0"
-        class="btn btn-primary" style="margin-right: 0; min-width: 150px;">
+        class="quiet keybind">
     @(_isListening ? (_preview ?? "Press a key...") : Text)
 </button>
 
