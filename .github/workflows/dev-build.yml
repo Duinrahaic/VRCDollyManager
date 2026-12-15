@@ -1,0 +1,100 @@
+# Dev build: every push to development is published as a GitHub pre-release on Velopack's "dev" channel, which installed
+# apps on the Dev channel update from. Versions are the next patch after the latest stable tag plus the run number
+# (v1.2.0 -> 1.2.1-dev.38), so each build is newer than the last. Only the newest dev releases are kept.
+name: Dev build (Windows)
+
+on:
+  push:
+    branches: [development]
+  workflow_dispatch:
+
+permissions: {}
+
+# One at a time, in push order, so releases and pruning never race.
+concurrency:
+  group: dev-build
+  cancel-in-progress: false
+
+env:
+  KEEP_DEV_RELEASES: 5
+
+jobs:
+  dev:
+    if: github.ref == 'refs/heads/development'
+    runs-on: windows-latest
+    permissions:
+      contents: write # Publishes the pre-release and deletes old ones with their tags.
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # Tags are needed to find the latest stable version.
+
+      # Stable tags exist as both v1.0.0 and V1.2.0, and git's tag patterns are case-sensitive.
+      - name: Pick dev version
+        shell: pwsh
+        run: |
+          $stable = git tag --list '[vV]*' |
+            Where-Object { $_ -match '^[vV]\d+\.\d+\.\d+$' } |
+            ForEach-Object { [version]$_.Substring(1) } |
+            Sort-Object -Descending |
+            Select-Object -First 1
+          if (-not $stable) { throw "No stable version tag (such as v1.2.0) found." }
+
+          $version = "$($stable.Major).$($stable.Minor).$($stable.Build + 1)-dev.${{ github.run_number }}"
+          "DEV_VERSION=$version" >> $env:GITHUB_ENV
+          "### Dolly Manager $version" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish Dolly Manager for Windows
+        run: dotnet publish VRCDollyManager/VRCDollyManager.csproj --configuration Release --runtime win-x64 --self-contained --output ./publish -p:Version=$env:DEV_VERSION
+
+      - name: Install Velopack CLI
+        run: dotnet tool install --global vpk --version 1.2.161
+
+      - name: Create installer splash
+        shell: pwsh
+        run: ./installer/New-SplashImage.ps1 -Version $env:DEV_VERSION -OutputPath ./splash.png
+
+      # The previous dev build lets vpk build a delta package, so installed apps download only what changed.
+      # Finds nothing, and succeeds, until the first dev build is published.
+      - name: Download previous dev build
+        run: vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }} --channel dev --pre --outputDir ./releases
+
+      # Installed apps are tied to the pack ID; changing it would cut them off from updates.
+      - name: Pack installer and update packages
+        run: >-
+          vpk pack --packId VRCDollyManager --packVersion $env:DEV_VERSION --packDir ./publish --runtime win-x64 --mainExe VRCDollyManager.exe
+          --packTitle "Dolly Manager" --packAuthors Duinrahaic --icon ./VRCDollyManager/Assets/icon.ico
+          --splashImage ./splash.png --splashProgressColor "#9b54fd" --channel dev --outputDir ./releases
+
+      - name: Stage GitHub pre-release
+        run: >-
+          vpk upload github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }}
+          --outputDir ./releases --channel dev --pre --tag "v$env:DEV_VERSION"
+          --targetCommitish ${{ github.sha }} --releaseName "Dolly Manager $env:DEV_VERSION"
+
+      - name: Publish pre-release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "v$env:DEV_VERSION" --draft=false --prerelease
+
+      # Housekeeping after the release is out: a GitHub API error here must not fail the build, and the next run
+      # prunes whatever this one missed.
+      - name: Remove old dev builds
+        continue-on-error: true
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release list --repo ${{ github.repository }} --limit 100 --json tagName,isPrerelease |
+            ConvertFrom-Json |
+            Where-Object { $_.isPrerelease -and $_.tagName -match '-dev\.\d+$' } |
+            Sort-Object { [int]($_.tagName -split '\.')[-1] } -Descending |
+            Select-Object -Skip $env:KEEP_DEV_RELEASES |
+            ForEach-Object { gh release delete $_.tagName --repo ${{ github.repository }} --yes --cleanup-tag }

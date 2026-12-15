@@ -1,0 +1,144 @@
+# Stable release: pushing a version tag such as v1.3.0 builds the installer and update packages and stages them on a
+# draft GitHub release, to review and publish by hand.
+name: Release (Windows)
+
+on:
+  push:
+    tags:
+      - '[vV]*.*.*'
+      - '![vV]*-*' # Dev builds tag themselves v1.2.3-dev.N; those are published by dev-build.yml.
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Release tag to stage, for example v1.3.0
+        required: true
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
+      already_published: ${{ steps.release_check.outputs.already_published }}
+
+    steps:
+      - name: Read version from release tag
+        id: version
+        shell: pwsh
+        env:
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          $tag = if ($env:GITHUB_EVENT_NAME -eq "workflow_dispatch") {
+            $env:INPUT_RELEASE_TAG
+          } else {
+            $env:GITHUB_REF_NAME
+          }
+          if ($tag -notmatch '^[vV]\d+\.\d+\.\d+$') {
+            throw "Stable releases must run from a version tag such as v1.3.0. Received: $tag"
+          }
+
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "version=$($tag.Substring(1))" >> $env:GITHUB_OUTPUT
+
+      # Publishing a previously staged draft can create its tag on GitHub, which triggers push: tags.
+      # Skip rebuilding when that published release is already live, and fail closed on lookup errors.
+      - name: Check existing release
+        id: release_check
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          $headers = @{
+            Authorization = "Bearer $env:GH_TOKEN"
+            Accept        = "application/vnd.github+json"
+            "User-Agent"  = "VRCDollyManager-Release-Workflow"
+          }
+          try {
+            $release = Invoke-RestMethod -Uri "https://api.github.com/repos/${{ github.repository }}/releases/tags/$env:RELEASE_TAG" -Headers $headers -Method Get
+            if (-not $release.draft) {
+              Write-Host "Published release $env:RELEASE_TAG already exists ($($release.html_url)); skipping build and upload."
+              "already_published=true" >> $env:GITHUB_OUTPUT
+              exit 0
+            }
+          } catch {
+            $status = if ($_.Exception.Response) { [int]$_.Exception.Response.StatusCode } else { 0 }
+            if ($status -ne 404) {
+              throw "Failed to check existing release $env:RELEASE_TAG (HTTP $status): $($_.Exception.Message)"
+            }
+          }
+          "already_published=false" >> $env:GITHUB_OUTPUT
+
+  release:
+    needs: check
+    if: needs.check.outputs.already_published != 'true'
+    runs-on: windows-latest
+    permissions:
+      contents: write # Stages the draft release and its packages.
+    timeout-minutes: 30
+    env:
+      RELEASE_TAG: ${{ needs.check.outputs.tag }}
+      RELEASE_VERSION: ${{ needs.check.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Publish Dolly Manager for Windows
+        run: dotnet publish VRCDollyManager/VRCDollyManager.csproj --configuration Release --runtime win-x64 --self-contained --output ./publish -p:Version=$env:RELEASE_VERSION
+
+      - name: Install Velopack CLI
+        run: dotnet tool install --global vpk --version 1.2.161
+
+      - name: Create installer splash
+        shell: pwsh
+        run: ./installer/New-SplashImage.ps1 -Version $env:RELEASE_VERSION -OutputPath ./splash.png
+
+      # Clear stale assets from any existing draft for this tag before restaging (preserving the draft and its patch
+      # notes). Velopack refuses --merge when a release already contains the channel's feed, and the download below
+      # would otherwise fetch the draft's own package, which vpk pack rejects as an existing version.
+      - name: Clear stale assets on existing draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $headers = @{
+            Authorization = "Bearer $env:GH_TOKEN"
+            Accept        = "application/vnd.github+json"
+            "User-Agent"  = "VRCDollyManager-Release-Workflow"
+          }
+          $releases = Invoke-RestMethod -Uri "https://api.github.com/repos/${{ github.repository }}/releases?per_page=100" -Headers $headers -Method Get
+          $draft = $releases | Where-Object { $_.draft -and $_.tag_name -ceq $env:RELEASE_TAG } | Select-Object -First 1
+          if ($draft) {
+            Write-Host "Found existing draft release #$($draft.id) for $env:RELEASE_TAG; clearing $($draft.assets.Count) asset(s) before restaging."
+            foreach ($asset in $draft.assets) {
+              Invoke-RestMethod -Uri "https://api.github.com/repos/${{ github.repository }}/releases/assets/$($asset.id)" -Headers $headers -Method Delete | Out-Null
+            }
+          }
+
+      # The previous release lets vpk build a delta package, so installed apps download only what changed.
+      # Finds nothing, and succeeds, until the first release with an update feed is published.
+      - name: Download previous release
+        run: vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }} --outputDir ./releases
+
+      # Installed apps are tied to the pack ID; changing it would cut them off from updates.
+      - name: Pack installer and update packages
+        run: >-
+          vpk pack --packId VRCDollyManager --packVersion $env:RELEASE_VERSION --packDir ./publish --runtime win-x64 --mainExe VRCDollyManager.exe
+          --packTitle "Dolly Manager" --packAuthors Duinrahaic --icon ./VRCDollyManager/Assets/icon.ico
+          --splashImage ./splash.png --splashProgressColor "#9b54fd" --outputDir ./releases
+
+      - name: Stage GitHub draft release
+        run: >-
+          vpk upload github --repoUrl https://github.com/${{ github.repository }} --token ${{ secrets.GITHUB_TOKEN }}
+          --outputDir ./releases --tag $env:RELEASE_TAG --targetCommitish ${{ github.sha }}
+          --releaseName "Dolly Manager $env:RELEASE_VERSION" --merge

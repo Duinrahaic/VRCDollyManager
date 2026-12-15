@@ -48,9 +48,15 @@
 
 ## Installation
 
-1. Download the zip file in the latest releases.
-2. Extract it to your desire location.
-3. Run the `DollyManager.exe` file.
+Download `VRCDollyManager-win-Setup.exe` from the [latest release](https://github.com/Duinrahaic/VRCDollyManager/releases/latest) and run it. Later versions update from inside the app.
+
+The installer isn't code-signed, so Windows may show "Windows protected your PC". Choose **More info → Run anyway**.
+
+### Upgrading from 1.2.0 or older
+
+These versions have no updater, so run the new installer once. Your dollies and settings are kept.
+
+If **Auto-launch with SteamVR** is on, turn it off and on again in the new version. Then delete the folder you extracted the old version to.
 
 ## How To Use
 
