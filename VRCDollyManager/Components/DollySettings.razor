@@ -3,6 +3,7 @@
 @using VRCDollyManager.Components.Modals.Settings
 @using VRCDollyManager.Extensions
 @using VRCDollyManager.Services
+@using VRCDollyManager.Services.Logger
 @using VRCDollyManager.Services.OSC
 @inject DollyFileWatcherService DollyService
 @implements IDisposable
@@ -29,6 +30,10 @@
         <div class="settings-item">
             <label>Data Folder</label>
             <button @onclick="OpenDollyFolder"> <Blazicon Svg="Lucide.Folder"/> Open Folder </button>
+        </div>
+        <div class="settings-item">
+            <label>Logs Folder</label>
+            <button @onclick="AppLog.OpenFolder"> <Blazicon Svg="Lucide.Folder"/> Open Folder </button>
         </div>
         <div class="settings-item">
             <label>Github</label>

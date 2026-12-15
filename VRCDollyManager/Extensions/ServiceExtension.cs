@@ -10,13 +10,6 @@ public static class ServiceExtension
 {
     public static IServiceCollection RegisterServices(this IServiceCollection services)
     {
-
-        services.AddLogging(builder =>
-        {
-            builder.AddConsole();
-        });
-
-
         Console.WriteLine(DollyManagerFilePaths.TryMigrateOldDatabase()
             ? "Database migration checked (migrated if old DB was found)."
             : "No database migration was required.");
@@ -36,7 +29,7 @@ public static class ServiceExtension
         services.AddSingleton<DollyPlayerService>();
         services.AddSingleton<DollyChainPlayer>();
         services.AddSingleton<DollyChainService>();
-        
+
         return services;
     }
     public static IHost BuildApp(this HostApplicationBuilder builder)
