@@ -13,10 +13,7 @@
         <PublishSingleFile>true</PublishSingleFile>
         <ServerGarbageCollection>false</ServerGarbageCollection>
         <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
-        <Version>1.1.0.0</Version>
-        <AssemblyVersion>1.1.1.0</AssemblyVersion>
-        <FileVersion>1.1.1.0</FileVersion>
-
+        <Version>1.2.0</Version>
     </PropertyGroup>
     <ItemGroup>
         <Compile Remove="DawnCache\**"/>
@@ -94,14 +91,12 @@
         <_ContentIncludedByDefault Remove="wwwroot\js\lucide-init.js"/>
     </ItemGroup>
     <ItemGroup>
-      <None Remove="manifest.vrmanifest" />
-      <AdditionalFiles Include="manifest.vrmanifest">
-        <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-      </AdditionalFiles>
-      <None Remove="openvr_api.dll" />
-      <AdditionalFiles Include="openvr_api.dll">
-        <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-      </AdditionalFiles>
+      <!-- SteamVR reads the manifest from disk and OpenVR is a native library, so both stay beside the exe rather than in the single-file bundle. -->
+      <None Update="manifest.vrmanifest;openvr_api.dll">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+        <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      </None>
     </ItemGroup>
 
 </Project>
