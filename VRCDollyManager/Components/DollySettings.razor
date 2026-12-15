@@ -1,5 +1,6 @@
 ﻿@using System.Reflection
 @using System.Timers
+@using VRCDollyManager.Components.Modals.Settings
 @using VRCDollyManager.Extensions
 @using VRCDollyManager.Services
 @using VRCDollyManager.Services.OSC
@@ -18,6 +19,7 @@
                 @DollyService.GetVersion()
             </div>
         </div>
+        <UpdateSettingsItems/>
         <div class="settings-item">
             <label>Dolly Count</label>
             <div class="value">

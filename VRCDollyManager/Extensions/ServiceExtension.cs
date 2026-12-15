@@ -27,6 +27,8 @@ public static class ServiceExtension
         
         services.AddSingleton<IOscService, OscService>();
         services.AddSingleton<NotificationService>();
+        services.AddSingleton<UpdateService>();
+        services.AddHostedService(provider => provider.GetRequiredService<UpdateService>());
         services.AddSingleton<ISteamVrService, SteamVrService>();
         services.AddSingleton<DollyFileWatcherService>();
         services.AddSingleton<IKeypressWatcherService, KeypressWatcherService>();

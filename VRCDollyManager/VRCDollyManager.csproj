@@ -87,6 +87,7 @@
         <PackageReference Include="OscQueryLibrary" Version="1.1.1"/>
         <PackageReference Include="VRChat.OSCQuery" Version="0.0.7"/>
         <PackageReference Include="LucHeart.CoreOSC" Version="1.4.0"/>
+        <PackageReference Include="Velopack" Version="1.2.161"/>
 
         <Reference Include="System.Windows.Forms" /> <!-- Needed for Windows Clipboard -->
     </ItemGroup>

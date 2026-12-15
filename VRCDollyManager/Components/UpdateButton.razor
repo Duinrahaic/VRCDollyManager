@@ -1,0 +1,22 @@
+@using VRCDollyManager.Services
+@inject UpdateService Updates
+@implements IDisposable
+
+@if (Updates.Status is UpdateStatus.Available or UpdateStatus.Ready)
+{
+    <button class="social-button active" title="@Title" aria-label="@Title" @onclick="Updates.InstallAsync">
+        <Blazicon Svg="Lucide.CircleArrowUp"/>
+    </button>
+}
+
+@code {
+    private string Title => Updates.IsChannelSwitch
+        ? $"Restart to switch to {Updates.NewVersion}"
+        : $"Restart to update to {Updates.NewVersion}";
+
+    protected override void OnInitialized() => Updates.Changed += HandleChanged;
+
+    private void HandleChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Updates.Changed -= HandleChanged;
+}
