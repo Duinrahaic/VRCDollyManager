@@ -18,7 +18,7 @@
 {
   position: absolute;
   bottom: 0;
-  left: 0;
+  right: 0;
   padding: 4px 8px;
   display: flex;
   gap: 8px;
@@ -26,21 +26,10 @@
   user-select: none;
   color: $on-surface;
   backdrop-filter: blur(2px) saturate(150%);
-  border-top-right-radius: 8px;
-  background: transparent;
+  border-top-left-radius: 8px;
   border-top: 1px solid transparentize($background, 0.8);
-  border-right: 1px solid transparentize($background, 0.8);
-  
-  &.right{
-	right: 0;
-	left: unset;
-	border-top-left-radius: 8px;
-	border-top-right-radius: 0;
-	border-left: 1px solid transparentize($background, 0.8);
-	border-right: unset;
-	
-  }
-  
+  border-left: 1px solid transparentize($background, 0.8);
+
   .dolly-renderer-path-indicator
   {
 	display: flex;
@@ -79,20 +68,6 @@
 	}
 	
 	
-  }
-  .dolly-renderer-path-detail
-  {
-	display: flex;
-	flex-direction: row;
-	align-items: center;
-	justify-content: space-between;
-	gap: 8px;
-	font-size: 12px;
-	font-weight: lighter;
-	flex-grow: 1;
-	
-	div{
-	}
   }
 }
 

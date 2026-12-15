@@ -9,20 +9,20 @@
 
 <div class="dolly-details-header">
     <div class="dolly-details-header-container">
-        <input list="dolly-chains" placeholder="Chain" value="@_chainName" @onchange="OnChainNameChanged"/>
+        <input list="dolly-chains" placeholder="Chain name" value="@_chainName" @onchange="OnChainNameChanged"/>
         <datalist id="dolly-chains">
             @foreach (var name in _chainNames)
             {
                 <option value="@name"></option>
             }
         </datalist>
-        <button class="move-up" type="button" @onclick="MoveUp" disabled="@(SelectedIndex <= 0)">
+        <button class="quiet icon" type="button" title="Move up" aria-label="Move up" @onclick="MoveUp" disabled="@(SelectedIndex <= 0)">
             <Blazicon Svg="Lucide.ChevronUp"/>
         </button>
-        <button class="move-down" type="button" @onclick="MoveDown" disabled="@(SelectedIndex < 0 || SelectedIndex == _chain.Count - 1)">
+        <button class="quiet icon" type="button" title="Move down" aria-label="Move down" @onclick="MoveDown" disabled="@(SelectedIndex < 0 || SelectedIndex == _chain.Count - 1)">
             <Blazicon Svg="Lucide.ChevronDown"/>
         </button>
-        <button class="remove" type="button" @onclick="RemoveDolly" disabled="@(SelectedIndex < 0)">
+        <button class="quiet icon" type="button" title="Remove from chain" aria-label="Remove from chain" @onclick="RemoveDolly" disabled="@(SelectedIndex < 0)">
             <Blazicon Svg="Lucide.X"/>
         </button>
     </div>
@@ -33,7 +33,7 @@
         {
             <li class="dolly-item @(entry.Id == _selectedId ? "selected" : "") @(entry.Id == ChainPlayer.CurrentId ? "playing" : "")"
                 @onclick="() => Select(entry)">
-                <span>@entry.Dolly.GetDisplayName()</span>
+                <span title="@entry.Dolly.GetDisplayName()">@entry.Dolly.GetDisplayName()</span>
                 @if (entry.Id == ChainPlayer.CurrentId)
                 {
                     <Blazicon Svg="Lucide.Play"/>
@@ -44,23 +44,23 @@
 </div>
 
 <div class="dolly-details-footer">
-    <div class="dolly-details-footer-container" style="gap: 8px;">
-        <button class="toggle surface @(ChainPlayer.Shuffle ? "active" : "inactive")" type="button" @onclick="ToggleShuffle">
+    <div class="dolly-details-footer-container">
+        <button class="toggle surface @(ChainPlayer.Shuffle ? "active" : "inactive")" type="button" title="Shuffle" aria-label="Shuffle" @onclick="ToggleShuffle">
             <Blazicon Svg="Lucide.Shuffle"/>
         </button>
-        <button class="toggle surface inactive" type="button" @onclick="ChainPlayer.Previous" disabled="@(!ChainPlayer.IsRunning)">
+        <button class="toggle surface inactive" type="button" title="Previous" aria-label="Previous" @onclick="ChainPlayer.Previous" disabled="@(!ChainPlayer.IsRunning)">
             <Blazicon Svg="Lucide.SkipBack"/>
         </button>
-        <button class="toggle surface @(ChainPlayer.IsRunning ? "active" : "inactive")" type="button" @onclick="TogglePlay" disabled="@(!ChainPlayer.IsRunning && (_chain.Count == 0 || !Osc.IsConnected))">
+        <button class="toggle surface @(ChainPlayer.IsRunning ? "active" : "inactive")" type="button" title="@PlayLabel" aria-label="@PlayLabel" @onclick="TogglePlay" disabled="@(!ChainPlayer.IsRunning && (_chain.Count == 0 || !Osc.IsConnected))">
             <Blazicon Svg="@(ChainPlayer.IsRunning ? Lucide.Square : Lucide.Play)"/>
         </button>
-        <button class="toggle surface inactive" type="button" @onclick="ChainPlayer.Next" disabled="@(!ChainPlayer.IsRunning)">
+        <button class="toggle surface inactive" type="button" title="Next" aria-label="Next" @onclick="ChainPlayer.Next" disabled="@(!ChainPlayer.IsRunning)">
             <Blazicon Svg="Lucide.SkipForward"/>
         </button>
-        <button class="toggle surface @(ChainPlayer.Loop != ChainLoopMode.None ? "active" : "inactive")" type="button" @onclick="CycleLoop">
+        <button class="toggle surface @(ChainPlayer.Loop != ChainLoopMode.None ? "active" : "inactive")" type="button" title="@LoopLabel" aria-label="@LoopLabel" @onclick="CycleLoop">
             <Blazicon Svg="@(ChainPlayer.Loop == ChainLoopMode.One ? Lucide.Repeat1 : Lucide.Repeat)"/>
         </button>
-        <button class="toggle surface @(ChainPlayer.LookAtMe ? "active" : "inactive")" type="button" @onclick="ToggleLookAtMe">
+        <button class="toggle surface @(ChainPlayer.LookAtMe ? "active" : "inactive")" type="button" title="Look at me" aria-label="Look at me" @onclick="ToggleLookAtMe">
             <Blazicon Svg="Lucide.ScanFace"/>
         </button>
     </div>
@@ -72,6 +72,15 @@
     private List<string> _chainNames = new();
     private string _chainName = string.Empty;
     private Guid? _selectedId;
+
+    private string PlayLabel => ChainPlayer.IsRunning ? "Stop chain" : "Play chain";
+
+    private string LoopLabel => ChainPlayer.Loop switch
+    {
+        ChainLoopMode.All => "Looping the chain",
+        ChainLoopMode.One => "Looping one dolly",
+        _ => "Loop"
+    };
 
     private int SelectedIndex => _chain.FindIndex(d => d.Id == _selectedId);
 

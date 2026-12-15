@@ -5,8 +5,8 @@
 
 <div class="dolly-details-header">
     <div class="dolly-details-header-container">
-        <input id="tags" autocomplete="off" @onkeydown="HandleTagInput" value="@TagsInput" @oninput="OnTagInput" class="form-control"/>
-        <button style="border-bottom-left-radius: 0; border-top-left-radius: 0;" type="button" @onclick="AddTag" disabled="@(!CanAddTag())">
+        <input id="tags" placeholder="Add a tag" autocomplete="off" disabled="@(DollyModel == null)" @onkeydown="HandleTagInput" value="@TagsInput" @oninput="OnTagInput"/>
+        <button class="quiet icon" type="button" title="Add tag" aria-label="Add tag" @onclick="AddTag" disabled="@(!CanAddTag())">
             <Blazicon Svg="Lucide.Plus"/>
         </button>
     </div>
