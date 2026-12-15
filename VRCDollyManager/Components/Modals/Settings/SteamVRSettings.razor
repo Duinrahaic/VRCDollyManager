@@ -1,110 +1,41 @@
-﻿@using System.Timers
 @using VRCDollyManager.Services.SteamVR
 @inject ISteamVrService Vr
 @implements IDisposable
-
 
 <div class="settings-group">
     <div class="settings-group-label">
         <i class="fa-brands fa-steam-symbol"></i>
         <label>SteamVR</label>
-        <SettingsIndicator Label="@GetConnectionLabel()" Color="GetConnectionStatus()"/>
+        <SettingsIndicator Label="@(Vr.IsConnected ? "Connected" : "Disconnected")"
+                           Color="@(Vr.IsConnected ? SettingsIndicatorColor.Green : SettingsIndicatorColor.Red)"/>
     </div>
-    <div class="settings-group-content">
-        <div class="settings-message info">
-            <Blazicon Svg="Lucide.Info"/>
-            Configuration is only available when SteamVR is running.
+    @if (Vr.IsConnected)
+    {
+        <div class="settings-group-content">
+            <div class="settings-item">
+                <label>Auto-launch with SteamVR</label>
+                <SettingsToggleSwitch Label="@_error" Value="@Vr.AutoLaunch" ValueChanged="SetAutoLaunchAsync"/>
+            </div>
         </div>
-        <div class="settings-item">
-            <label>Auto-launch with SteamVR</label>
-            <SettingsToggleSwitch Disabled="@(!_initialized)" Label="@GetRegistrationLabel()"
-                                  Value="@(_installed ?? false)" ValueChanged="@ToggleRegistration"/>
-        </div>
-    </div>
+    }
 </div>
 
-@code
-{
-    bool _initialized = false;
-    bool? _installed = null;
-    
-    System.Timers.Timer _timer = new(1000);
+@code {
+    private string _error = string.Empty;
 
-    protected override void OnInitialized()
+    protected override void OnInitialized() => Vr.Changed += HandleChanged;
+
+    private async Task SetAutoLaunchAsync(bool enabled)
     {
-        _timer.Elapsed += TimerOnElapsed;
-        _timer.Start();
-        Refresh();
-        Vr.ManifestChanged += VrOnManifestChanged;
-        Vr.StateChanged += VrOnStateChanged;
+        var succeeded = await Task.Run(() => Vr.TrySetAutoLaunch(enabled));
+        _error = succeeded ? string.Empty : enabled ? "Couldn't turn on" : "Couldn't turn off";
     }
 
-    private void Refresh()
+    private void HandleChanged() => InvokeAsync(() =>
     {
-        _initialized = Vr.IsInitialized;
-        if (Vr.TryIsInstalled(out var installed))
-        {
-            _installed = installed;
-        }
-    }
-    
-    
-    private void TimerOnElapsed(object? sender, ElapsedEventArgs e)
-    {
-        Refresh();
-        InvokeAsync(StateHasChanged);
-    }
+        _error = string.Empty;
+        StateHasChanged();
+    });
 
-    private SettingsIndicatorColor GetConnectionStatus() => 
-        _initialized ? SettingsIndicatorColor.Green : SettingsIndicatorColor.Red;
-
-    private SettingsIndicatorColor GetRegistrationStatusColor()
-    {
-        if (_installed.HasValue)
-        {
-            return _installed.Value ? SettingsIndicatorColor.Green : SettingsIndicatorColor.Red;
-        }
-        return SettingsIndicatorColor.Grey;
-    }
-
-    private string GetConnectionLabel() =>        
-        _initialized ? "Connected" : "Disconnected";
-
-    private string GetRegistrationLabel() =>        
-        _installed.HasValue ? _installed.Value ? "Installed" : "Uninstalled" : "Unknown";
-
-    private void ToggleRegistration(bool state)
-    {
-        if (!_initialized || _installed == null) return;
-
-        if (_installed.Value)
-        {
-            Vr.TryUnregister();
-        }
-        else
-        {
-            Vr.TryRegister();
-        }
-    }
-    
-    
-    private void VrOnStateChanged(object? sender, SteamVrMonitorChangeEvent e)
-    {
-        _initialized = e.Connected;
-        InvokeAsync(StateHasChanged);
-    }
-
-    private void VrOnManifestChanged(object? sender, SteamVrManifestChangedEvent e)
-    {
-        _installed = e.IsManifestInstalled;
-        InvokeAsync(StateHasChanged);
-    }
-
-
-    public void Dispose()
-    {
-        _timer.Dispose();
-        Vr.ManifestChanged -= VrOnManifestChanged;
-        Vr.StateChanged -= VrOnStateChanged;
-    }
+    public void Dispose() => Vr.Changed -= HandleChanged;
 }
