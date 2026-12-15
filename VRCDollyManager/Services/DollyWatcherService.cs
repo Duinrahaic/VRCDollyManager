@@ -326,9 +326,10 @@ public class DollyFileWatcherService : IDisposable
 
     public string GetVersion()
     {
-        var version = Assembly.GetExecutingAssembly().GetName().Version 
-                      ?? new Version(0, 0, 0, 0);
-        return $"{version.Major}.{version.Minor}.{version.Build}.{version.Revision}";
+        var version = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
+        // Drop the "+commit" build metadata the SDK appends.
+        var plus = version.IndexOf('+');
+        return plus < 0 ? version : version[..plus];
     }
 
     public void Dispose()
