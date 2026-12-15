@@ -1,0 +1,37 @@
+name: PR build
+
+on:
+  pull_request:
+    branches: [development, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-build-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  # The ruleset for main requires this check by name. Renaming the job blocks every PR into main.
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up .NET
+        id: dotnet
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.x'
+
+      # The runner also has newer SDKs, and dotnet picks the newest unless global.json says otherwise.
+      - name: Use the .NET 8 SDK
+        run: |
+          dotnet new globaljson --sdk-version ${{ steps.dotnet.outputs.dotnet-version }} --roll-forward latestFeature
+          $sdk = dotnet --version
+          "Using .NET SDK $sdk"
+          if ($sdk -notlike '8.*') { throw "Expected the .NET 8 SDK." }
+
+      - name: Build
+        run: dotnet build VRCDollyManager.sln --configuration Release
