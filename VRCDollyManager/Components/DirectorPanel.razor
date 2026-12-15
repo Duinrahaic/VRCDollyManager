@@ -190,7 +190,7 @@
 
     private void OnDollyChanged(object? sender, DollyChangedEventArgs e)
     {
-        if (e.ChangeType != DollyChangeType.Removed) return;
+        if (e.ChangeType != DollyChangeType.Deleted) return;
 
         InvokeAsync(() =>
         {

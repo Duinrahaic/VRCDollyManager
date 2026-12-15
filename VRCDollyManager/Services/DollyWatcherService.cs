@@ -268,7 +268,7 @@ public class DollyFileWatcherService : IDisposable
         }
 
         if (removed)
-            OnDollyChanged(new DollyChangedEventArgs(fileName, DollyChangeType.Removed));
+            OnDollyChanged(new DollyChangedEventArgs(fileName, deleteFile ? DollyChangeType.Deleted : DollyChangeType.Removed));
     }
 
     // Call with the gate held. Never touches the file: it may be back by now, or differ only in letter case.
