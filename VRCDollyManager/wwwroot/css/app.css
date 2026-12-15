@@ -469,6 +469,9 @@ button.toggle.inactive {
 button.toggle.inactive:hover {
   background: #1E1E1E;
 }
+button.toggle.surface.inactive:disabled {
+  color: rgba(255, 255, 255, 0.5);
+}
 
 .dolly-form-container {
   display: flex;

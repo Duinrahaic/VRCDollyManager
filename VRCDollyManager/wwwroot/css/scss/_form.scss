@@ -179,6 +179,11 @@ button{
 		background: $surface;
 	  }
 	}
+
+	&.surface.inactive:disabled
+	{
+	  color: rgba($on-surface, 0.5);
+	}
   }
 }
 

@@ -7,6 +7,7 @@ using VRCDollyManager.Components;
 using VRCDollyManager.Extensions;
 using VRCDollyManager.Models;
 using VRCDollyManager.Services;
+using VRCDollyManager.Services.OSC;
 
 namespace VRCDollyManager.Pages;
 
@@ -32,15 +33,20 @@ public partial class Index : IDisposable
         DollyService.DollyChanged += OnDollyChanged;
         
         OSC.OnOscMessageReceived += OnOscMessageReceived;
+        OSC.OnConnectionStateChanged += OnConnectionStateChanged;
         KeypressService.OnKeyPress += OnKeyPress;
         Player.StateChanged += OnPlayerStateChanged;
     }
 
     private void OnPlayerStateChanged(object? sender, EventArgs e) => InvokeAsync(StateHasChanged);
 
+    private void OnConnectionStateChanged(object? sender, OSCServiceConnectionEvent e) => InvokeAsync(StateHasChanged);
+
     private void OnKeyPress(object sender, object e)
     {
-         Play();
+        Play();
+        if (!OSC.IsConnected)
+            Notifications.ShowNotification("VRChat isn't connected", Blazicons.Lucide.CircleAlert, NotificationType.Error);
     }
 
     private bool _delayIncPressed = false;
@@ -170,6 +176,7 @@ public partial class Index : IDisposable
             Player.StateChanged -= OnPlayerStateChanged;
             DollyService.DollyChanged -= OnDollyChanged;
             OSC.OnOscMessageReceived -= OnOscMessageReceived;
+            OSC.OnConnectionStateChanged -= OnConnectionStateChanged;
         }
     }
 

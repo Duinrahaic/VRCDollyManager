@@ -1,5 +1,6 @@
 using VRCDollyManager.Extensions;
 using VRCDollyManager.Models;
+using VRCDollyManager.Services.OSC;
 
 namespace VRCDollyManager.Services;
 
@@ -38,10 +39,14 @@ public class DollyChainPlayer
 
     public event EventHandler? StateChanged;
 
-    public DollyChainPlayer(DollyPlayerService player, ILogger<DollyChainPlayer> logger)
+    public DollyChainPlayer(DollyPlayerService player, IOscService osc, ILogger<DollyChainPlayer> logger)
     {
         _player = player;
         _logger = logger;
+        osc.OnConnectionStateChanged += (_, e) =>
+        {
+            if (!e.Connected) Stop();
+        };
     }
 
     public bool IsRunning => _runCts != null;

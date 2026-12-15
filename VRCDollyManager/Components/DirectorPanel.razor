@@ -1,5 +1,7 @@
 ﻿@using VRCDollyManager.Models
 @using VRCDollyManager.Services
+@using VRCDollyManager.Services.OSC
+@inject IOscService Osc
 @inject DollyFileWatcherService DollyService
 @inject DollyChainService ChainService
 @inject DollyChainPlayer ChainPlayer
@@ -49,7 +51,7 @@
         <button class="toggle surface inactive" type="button" @onclick="ChainPlayer.Previous" disabled="@(!ChainPlayer.IsRunning)">
             <Blazicon Svg="Lucide.SkipBack"/>
         </button>
-        <button class="toggle surface @(ChainPlayer.IsRunning ? "active" : "inactive")" type="button" @onclick="TogglePlay" disabled="@(_chain.Count == 0)">
+        <button class="toggle surface @(ChainPlayer.IsRunning ? "active" : "inactive")" type="button" @onclick="TogglePlay" disabled="@(!ChainPlayer.IsRunning && (_chain.Count == 0 || !Osc.IsConnected))">
             <Blazicon Svg="@(ChainPlayer.IsRunning ? Lucide.Square : Lucide.Play)"/>
         </button>
         <button class="toggle surface inactive" type="button" @onclick="ChainPlayer.Next" disabled="@(!ChainPlayer.IsRunning)">
@@ -77,6 +79,7 @@
     {
         DollyService.DollyChanged += OnDollyChanged;
         ChainPlayer.StateChanged += OnChainPlayerStateChanged;
+        Osc.OnConnectionStateChanged += OnConnectionStateChanged;
 
         _chainNames = ChainService.GetChainNames();
         if (_chainNames.Count > 0) await LoadChainAsync(_chainNames[0]);
@@ -199,9 +202,12 @@
 
     private void OnChainPlayerStateChanged(object? sender, EventArgs e) => InvokeAsync(StateHasChanged);
 
+    private void OnConnectionStateChanged(object? sender, OSCServiceConnectionEvent e) => InvokeAsync(StateHasChanged);
+
     public void Dispose()
     {
         DollyService.DollyChanged -= OnDollyChanged;
         ChainPlayer.StateChanged -= OnChainPlayerStateChanged;
+        Osc.OnConnectionStateChanged -= OnConnectionStateChanged;
     }
 }
