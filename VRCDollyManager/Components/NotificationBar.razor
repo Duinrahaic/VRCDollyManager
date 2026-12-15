@@ -11,6 +11,8 @@
 
 @code
 {
+    private static readonly TimeSpan DisplayTime = TimeSpan.FromSeconds(5);
+
     private NotificationMessage? _notification;
 
     protected override void OnInitialized()
@@ -18,17 +20,17 @@
         NotificationService.OnNotification += UpdateMessage;
     }
 
-    private async void UpdateMessage(NotificationMessage notification)
+    private void UpdateMessage(NotificationMessage notification) => InvokeAsync(async () =>
     {
-        return;
+        _notification = notification;
+        StateHasChanged();
+
+        await Task.Delay(DisplayTime);
+        if (_notification != notification) return; // A newer one is showing
+
         _notification = null;
-        await InvokeAsync(StateHasChanged); // Ensure UI updates before setting new notification
-
-        await Task.Delay(10); // Small delay to allow UI refresh
-
-        _notification = notification; // Set the new notification
-        await InvokeAsync(StateHasChanged);
-    }
+        StateHasChanged();
+    });
 
     public void Dispose()
     {

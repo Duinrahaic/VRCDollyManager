@@ -229,6 +229,7 @@ public class DollyFileWatcherService : IDisposable
         catch (Exception ex)
         {
             _logger.LogError($"Failed to write file {filePath}: {ex.Message}");
+            throw;
         }
         finally
         {
