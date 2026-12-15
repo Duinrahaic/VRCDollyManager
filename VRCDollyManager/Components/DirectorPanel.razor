@@ -87,6 +87,7 @@
 
     public void Queue(Dolly dolly)
     {
+        if (_chainName.Length == 0) _chainName = DollyChainService.UntitledName;
         _chain.Add(new DirectorDolly(dolly));
         Save();
         InvokeAsync(StateHasChanged);
@@ -95,6 +96,7 @@
     private async Task OnChainNameChanged(ChangeEventArgs e)
     {
         var name = (e.Value as string ?? string.Empty).Trim();
+        if (name.Length == 0) name = DollyChainService.UntitledName;
         var existing = _chainNames.FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
         if (existing != null)
         {
@@ -102,9 +104,22 @@
             return;
         }
 
+        if (name == DollyChainService.UntitledName)
+        {
+            // Clearing the name starts an empty chain. The named one is already saved.
+            _chainName = string.Empty;
+            _chain = new List<DirectorDolly>();
+            _selectedId = null;
+            return;
+        }
+
         // A new name saves the current list under it.
+        var previousName = _chainName;
         _chainName = name;
         Save();
+        if (previousName != DollyChainService.UntitledName) return;
+        ChainService.DeleteChain(previousName);
+        _chainNames = ChainService.GetChainNames();
     }
 
     private async Task LoadChainAsync(string name)

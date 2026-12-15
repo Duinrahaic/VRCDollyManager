@@ -9,6 +9,9 @@ namespace VRCDollyManager.Services;
 /// </summary>
 public class DollyChainService
 {
+    /// <summary>Holds a chain the user hasn't named yet. Naming it moves it out of here.</summary>
+    public const string UntitledName = "Untitled";
+
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
     /// <summary>Saved chain names, most recently saved first.</summary>
@@ -35,6 +38,8 @@ public class DollyChainService
         DollyManagerFilePaths.CreateFolder(DollyManagerFilePaths.GetChainsFolder());
         File.WriteAllText(GetChainPath(chain.Name), JsonSerializer.Serialize(chain, JsonOptions));
     }
+
+    public void DeleteChain(string name) => File.Delete(GetChainPath(name));
 
     private static DollyChain? Load(string path) =>
         JsonSerializer.Deserialize<DollyChain>(File.ReadAllText(path));
