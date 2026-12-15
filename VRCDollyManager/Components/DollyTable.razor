@@ -143,7 +143,7 @@
     private void DeleteDolly()
     {
         if (_selectedDolly == null) return;
-        DollyService.RemoveDollyAsync(_selectedDolly.Name);
+        DollyService.DeleteDollyAsync(_selectedDolly.Name);
         CloseEdit();
     }
     
