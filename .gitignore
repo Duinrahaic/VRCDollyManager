@@ -1,2 +1,4 @@
 bin/
 obj/
+*.DotSettings.user
+.idea/config/applicationhost.config
