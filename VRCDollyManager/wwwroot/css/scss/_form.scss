@@ -3,292 +3,217 @@
 .search-bar
 {
   display: flex;
-  flex-direction: row;
-  gap: 8px;
-  flex-grow: 1;
   align-items: center;
-  justify-content: start;
+  flex-grow: 1;
+  gap: 8px;
+  padding: 6px 12px;
+  color: $on-surface;
   background: $surface;
   border-radius: 8px;
-  padding: 6px 12px;
-  
-  .search-input
+  outline: 1px solid transparent;
+  transition: outline-color 0.2s ease-in-out;
+
+  &:focus-within
   {
-	display: flex;
-	flex-direction: row;
-	gap: 8px;
-	width: 100%;
-	color: $on-surface;
-	align-items: center;
-	justify-content: center;
-	
-	&.selected
-	{
-	  border-color: $secondary;
-	  box-shadow: 0 0 5px $secondary;
-	}
-	
-	input
-	{
-	  border-radius: 4px;
-	  outline: none;
-	  font-size: 16px;
-	  width: 100%;
-	  transition: border-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
-	  background: transparent;
-	  border: none;
-	  color: $on-surface;
-	  
-	  &::placeholder
-	  {
-		color: rgba($on-surface, 0.6); // Slightly faded text for placeholders
-	  }
-	  
-	  
-	  &:disabled
-	  {
-		background-color: rgba($surface, 0.5);
-		color: rgba($on-surface, 0.5);
-		border-color: rgba($primary, 0.3);
-		cursor: not-allowed;
-	  }
-	}
-	
+    outline-color: $primary;
+  }
+
+  input
+  {
+    flex-grow: 1;
+    font-size: 16px;
+    color: $on-surface;
+    background: transparent;
+    border: none;
+    outline: none;
+
+    &::placeholder
+    {
+      color: $muted;
+    }
   }
 }
 
 button{
-  
   background-color: $primary;
   color: $on-primary;
   border: none;
-  padding: 4px 16px;
+  padding: 4px 12px;
   font-size: 14px;
   font-weight: bold;
   border-radius: 6px;
   cursor: pointer;
-  transition: background-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+  transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 8px;
+  gap: 6px;
   user-select: none;
-  
+  white-space: nowrap;
+
+  svg
+  {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+  }
+
   &:hover
   {
-	background-color: darken($primary, 10%);
+    background-color: darken($primary, 10%);
   }
-  
-  &:active
+
+  &:focus-visible
   {
-	background-color: lighten($primary, 5%);
-	box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+    outline: 2px solid lighten($primary, 15%);
+    outline-offset: 1px;
   }
-  
-  &:disabled
+
+  &.quiet, &.toggle.inactive
   {
-	background-color: rgba($primary, 0.5);
-	color: rgba($on-primary, 0.5);
-	cursor: not-allowed;
+    background-color: $control;
+
+    &:hover
+    {
+      background-color: $control-hover;
+    }
   }
-  
+
   &.danger
   {
-	background-color: darken($danger, 15%);
+    background-color: darken($danger, 15%);
 
-	&:hover
-	{
-	  background-color: darken($danger, 20%);
-	}
+    &:hover
+    {
+      background-color: darken($danger, 20%);
+    }
+  }
+
+  &.icon, &.toggle.surface
+  {
+    padding: 4px;
+  }
+
+  // Icon toggles sit straight on the panel until they are on.
+  &.toggle.surface.inactive
+  {
+    background-color: transparent;
+
+    &:hover
+    {
+      background-color: $control;
+    }
+  }
+
+  &:disabled, &.quiet:disabled, &.toggle.surface.inactive:disabled
+  {
+    background-color: $surface-hover;
+    color: rgba($on-surface, 0.3);
+    cursor: not-allowed;
+  }
+
+  &.toggle.surface.inactive:disabled
+  {
+    background-color: transparent;
   }
 
   &.dolly-option
   {
-	background: transparent;
-	color: darken($on-surface, 50%);
-	border: none;
-	font-size: 12px;
-	font-weight: bold;
-	cursor: pointer;
-	transition: color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
-	display: inline-flex;
-	align-items: center;
-	justify-content: start;
-	text-align: center;
-	gap: 2px;
-	user-select: none;
-	padding: 2px 8px;
-	border-radius: 8px;
-	svg{
-	  height: 16px;
-	}
-	
-	&:hover
-	{
-	  color: $on-surface;
-	  
-	  &:active{
-		color: $on-surface;
-	
-	  }
-	  &.selected
-	  {
-		color: $on-surface;
-		
-	  }
-	}
-	
-	&:active
-	{
-	  color: $on-surface;
-	}
-	
-	&.selected
-	{
-	  color: $on-surface;
-	}
-	
-	
-	&:disabled
-	{
-	  color: rgba($on-surface, 0.5);
-	  cursor: not-allowed;
-	}
-  }
-  
-  &.toggle{
-	
-	&.surface{
-	  &.inactive
-	  {
-		color: $on-surface;
-		background: $surface;
-		border-radius: 8px;
-		
-		&:hover
-		{
-		  background: darken($surface,5%);
-		}
-	  }
-	}
-	
-	&.active
-	{
-	  
-	}
-	
-	&.inactive
-	{
-	  color: $on-background;
-	  background: $background;
-	  border-radius: 8px;
-	  
-	  &:hover
-	  {
-		background: $surface;
-	  }
-	}
+    background: transparent;
+    color: $muted;
+    font-size: 12px;
+    gap: 4px;
+    padding: 2px 8px;
 
-	&.surface.inactive:disabled
-	{
-	  color: rgba($on-surface, 0.5);
-	}
+    svg
+    {
+      width: 16px;
+      height: 16px;
+    }
+
+    &:hover, &.selected
+    {
+      color: $on-surface;
+    }
   }
 }
 
 
-.dolly-form-container{
-  display: flex;
-  flex-direction: column;
-  width: 92%;
+.dolly-form-container
+{
+  width: 100%;
 }
- 
+
 #dollyForm
 {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 1.5rem;
-  flex-grow: 1;
-  width: 100%;
-}
+  padding: 16px;
 
-.form-item
-{
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-  justify-content: center;
-  gap: 0.5rem;
-  width: 100%;
-  
-  &.row
-  {
-	flex-direction: row;
-	align-items: center;
-	justify-content: start;
-  }
-  
-  label
-  {
-	display: flex;
-	flex-direction: row;
-	align-items: center;
-	justify-content: start;
-	color: $on-surface;
-	gap: 8px;
-	
-	svg
-	{
-	  height: 20px;
-	}
-  }
-  
   input
   {
-	flex-grow: 1;
-	padding: 0.5rem;
-	font-size: 1rem;
-	border-radius: 5px;
-	background: $background;
-	color: $on-surface;
-	transition: outline-color 0.2s ease-in-out;
-	border: none;
-	outline: 1px solid transparent;
+	box-sizing: border-box;
 	width: 100%;
-	
+	padding: 8px;
+	font-size: 16px;
+	color: $on-surface;
+	background: $background;
+	border: none;
+	border-radius: 6px;
+	outline: 1px solid transparent;
+	transition: outline-color 0.2s ease-in-out;
+
 	&:focus
 	{
-	  border-color: $primary;
-	  outline: 1px solid $primary;
+	  outline-color: $primary;
+	}
+
+	&::placeholder
+	{
+	  color: $muted;
 	}
   }
-  
 }
 
-input.number
+.stepper
 {
-  padding: 0.5rem; 
-  font-size: 1rem;
-  background: $background;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 8px;
   color: $on-surface;
-  transition: border-bottom-color 0.2s ease-in-out;
-  border: 1px solid $background;
-  width: 2ch;
-  text-align: center;
-  outline: none;
-  
-  &::-webkit-outer-spin-button,
-  &::-webkit-inner-spin-button {
-	-webkit-appearance: none;
-	margin: 0;
-  }
-  
-  
-  &:focus
+  background: $surface;
+  border-radius: 6px;
+
+  > svg
   {
-	border-bottom: 1px solid $primary;
+    width: 20px;
+    height: 20px;
+  }
+
+  input
+  {
+    width: 2ch;
+    padding: 0;
+    font-size: 14px;
+    font-weight: bold;
+    text-align: center;
+    color: $on-surface;
+    background: transparent;
+    border: none;
+    outline: none;
+
+    &::-webkit-inner-spin-button
+    {
+      -webkit-appearance: none;
+    }
+
+    &:focus
+    {
+      box-shadow: 0 1px $primary;
+    }
   }
 }
 
@@ -301,30 +226,3 @@ ul
   gap: 0.5rem;
 }
 
-
-// Error styling
-.error-message
-{
-  @include error;
-  padding: 0.5rem;
-  border-radius: 5px;
-  font-size: 0.9rem;
-}
-
-// Success styling
-.success-message
-{
-  @include success;
-  padding: 0.5rem;
-  border-radius: 5px;
-  font-size: 0.9rem;
-}
-
-// Info styling
-.info-message
-{
-  @include info;
-  padding: 0.5rem;
-  border-radius: 5px;
-  font-size: 0.9rem;
-}

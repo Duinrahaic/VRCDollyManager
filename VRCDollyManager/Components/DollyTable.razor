@@ -10,59 +10,47 @@
 
 
 
-<div class="table-wrapper">
-    <table>
-        <thead>
-        <tr>
-            <th class="padded-cell">
-            </th>
-            <th class="name">
-                <div class="th-container">
-                    <Blazicon Svg="Lucide.Video"/>
-                    Dolly (@FilteredDollies.Count())
-                </div>
-            </th>
-            <th style="padding: 0; padding-right: 8px;">
-                <div class="th-container" style="justify-content: end;">
-                    <button disabled="@(_selectedDolly == null)" @onclick="OpenEdit" style="padding:4px;">
-                        <Blazicon Svg="Lucide.Pencil" />
-                        Edit
-                    </button>
-                    <button disabled="@(_selectedDolly == null)" @onclick="DeleteDolly" class="@(_confirmDelete ? "danger" : null)" style="padding:4px;">
-                        <Blazicon Svg="Lucide.Trash"/>
-                        <span style="width: @(DeleteTextConfirm.Length)ch;">@(_confirmDelete ? DeleteTextConfirm : DeleteText)</span>
-                    </button>
-                    <button disabled="@(_selectedDolly == null)" @onclick="AddToDirector" style="padding:4px;">
-                        <Blazicon Svg="Lucide.ListPlus"/>
-                        Queue
-                    </button>
-                </div>
-            </th>
-        </tr>
-        </thead>
-    </table>
+<div class="table-header">
+    <h2>Dollies (@FilteredDollies.Count())</h2>
+    <button class="quiet" disabled="@(_selectedDolly == null)" @onclick="OpenEdit">
+        <Blazicon Svg="Lucide.Pencil" />
+        Edit
+    </button>
+    <button class="@(_confirmDelete ? "danger" : "quiet") delete" disabled="@(_selectedDolly == null)" @onclick="DeleteDolly">
+        <Blazicon Svg="Lucide.Trash"/>
+        @(_confirmDelete ? "Confirm" : "Delete")
+    </button>
+    <button class="quiet" disabled="@(_selectedDolly == null)" @onclick="AddToDirector">
+        <Blazicon Svg="Lucide.ListPlus"/>
+        Queue
+    </button>
 </div>
 <div class="table-body">
     <table>
         <tbody>
         <Virtualize @ref="_virtualizeRef" ItemsProvider="LoadDollyData" ItemSize="40">
             <ItemContent Context="dolly">
-                <DollyRowItem Dolly="dolly" Selected="_selectedDolly == dolly" OnSelect="OnSelect"/>
+                <DollyRowItem Dolly="dolly" Selected="_selectedDolly?.Name == dolly.Name" OnSelect="OnSelect"/>
             </ItemContent>
+            <EmptyContent>
+                <tr class="empty">
+                    <td>@(string.IsNullOrWhiteSpace(_filter) ? "Drop a dolly file here" : "No matches")</td>
+                </tr>
+            </EmptyContent>
         </Virtualize>
         </tbody>
     </table>
 </div>
 
 
-<Modal @ref="Edit" Title="Edit Dolly" OnClose="((r) =>  RefreshTable() )" Size="ModalSize.Large">
+<Modal @ref="Edit" Title="Edit dolly" OnClose="((r) =>  RefreshTable() )" Size="ModalSize.Medium">
     <ChildContent>
         <DollyForm DollyModel="_selectedDolly"/>
     </ChildContent>
     <FooterContent>
-        <button disabled="@(_selectedDolly == null)"  style="margin-right: auto;"  @onclick="Copy" @onmouseleave="ResetClipboardText">
+        <button class="quiet copy" disabled="@(_selectedDolly == null)" @onclick="Copy" @onmouseleave="ResetClipboardText">
             <Blazicon Svg="@(Lucide.Clipboard)"/>
-            <span style="width: @(ClipboardTextCopied.Length)ch;">@_clipboardText</span>
+            @_clipboardText
         </button>
         <button form="dollyForm" @onclick="UpdateEditDolly">
             <Blazicon Svg="Lucide.Save"/>
@@ -99,7 +87,7 @@
     private void OnSelect(Dolly dolly)
     {
         DisarmDelete();
-        _selectedDolly = _selectedDolly == dolly ? null : dolly;
+        _selectedDolly = _selectedDolly?.Name == dolly.Name ? null : dolly;
         SelectedDollyChanged.InvokeAsync(_selectedDolly);
     }
     private void AddToDirector()
@@ -143,8 +131,6 @@
         Edit?.OpenModal();
     }    
 
-    private const string DeleteText = "Delete";
-    private const string DeleteTextConfirm = "Confirm";
     private bool _confirmDelete;
     private CancellationTokenSource? _confirmTimeout;
 
@@ -199,9 +185,9 @@
         SelectedDollyChanged.InvokeAsync(_selectedDolly);
     }
  
-    private const string ClipboardText = "Copy To Clipboard";
-    private const string ClipboardTextCopied = "Copied To Clipboard!";
-    private const string ClipboardTextFailed = "Copy Failed";
+    private const string ClipboardText = "Copy";
+    private const string ClipboardTextCopied = "Copied";
+    private const string ClipboardTextFailed = "Copy failed";
     private string _clipboardText = ClipboardText;
 
     private void Copy()

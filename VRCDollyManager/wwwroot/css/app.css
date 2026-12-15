@@ -344,76 +344,66 @@ html, body {
 
 .search-bar {
   display: flex;
-  flex-direction: row;
-  gap: 8px;
-  flex-grow: 1;
   align-items: center;
-  justify-content: start;
+  flex-grow: 1;
+  gap: 8px;
+  padding: 6px 12px;
+  color: #FFFFFF;
   background: #1E1E1E;
   border-radius: 8px;
-  padding: 6px 12px;
+  outline: 1px solid transparent;
+  transition: outline-color 0.2s ease-in-out;
 }
-.search-bar .search-input {
-  display: flex;
-  flex-direction: row;
-  gap: 8px;
-  width: 100%;
-  color: #FFFFFF;
-  align-items: center;
-  justify-content: center;
+.search-bar:focus-within {
+  outline-color: #9b54fd;
 }
-.search-bar .search-input.selected {
-  border-color: #03DAC6;
-  box-shadow: 0 0 5px #03DAC6;
-}
-.search-bar .search-input input {
-  border-radius: 4px;
-  outline: none;
+.search-bar input {
+  flex-grow: 1;
   font-size: 16px;
-  width: 100%;
-  transition: border-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+  color: #FFFFFF;
   background: transparent;
   border: none;
-  color: #FFFFFF;
+  outline: none;
 }
-.search-bar .search-input input::placeholder {
-  color: rgba(255, 255, 255, 0.6);
-}
-.search-bar .search-input input:disabled {
-  background-color: rgba(30, 30, 30, 0.5);
+.search-bar input::placeholder {
   color: rgba(255, 255, 255, 0.5);
-  border-color: rgba(155, 84, 253, 0.3);
-  cursor: not-allowed;
 }
 
 button {
   background-color: #9b54fd;
   color: #FFFFFF;
   border: none;
-  padding: 4px 16px;
+  padding: 4px 12px;
   font-size: 14px;
   font-weight: bold;
   border-radius: 6px;
   cursor: pointer;
-  transition: background-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+  transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 8px;
+  gap: 6px;
   user-select: none;
+  white-space: nowrap;
+}
+button svg {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
 }
 button:hover {
   background-color: #7e22fc;
 }
-button:active {
-  background-color: #aa6dfd;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+button:focus-visible {
+  outline: 2px solid #c7a0fe;
+  outline-offset: 1px;
 }
-button:disabled {
-  background-color: rgba(155, 84, 253, 0.5);
-  color: rgba(255, 255, 255, 0.5);
-  cursor: not-allowed;
+button.quiet, button.toggle.inactive {
+  background-color: #353535;
+}
+button.quiet:hover, button.toggle.inactive:hover {
+  background-color: #444444;
 }
 button.danger {
   background-color: #d2190b;
@@ -421,138 +411,96 @@ button.danger {
 button.danger:hover {
   background-color: #ba160a;
 }
-button.dolly-option {
-  background: transparent;
-  color: gray;
-  border: none;
-  font-size: 12px;
-  font-weight: bold;
-  cursor: pointer;
-  transition: color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
-  display: inline-flex;
-  align-items: center;
-  justify-content: start;
-  text-align: center;
-  gap: 2px;
-  user-select: none;
-  padding: 2px 8px;
-  border-radius: 8px;
-}
-button.dolly-option svg {
-  height: 16px;
-}
-button.dolly-option:hover {
-  color: #FFFFFF;
-}
-button.dolly-option:hover:active {
-  color: #FFFFFF;
-}
-button.dolly-option:hover.selected {
-  color: #FFFFFF;
-}
-button.dolly-option:active {
-  color: #FFFFFF;
-}
-button.dolly-option.selected {
-  color: #FFFFFF;
-}
-button.dolly-option:disabled {
-  color: rgba(255, 255, 255, 0.5);
-  cursor: not-allowed;
+button.icon, button.toggle.surface {
+  padding: 4px;
 }
 button.toggle.surface.inactive {
-  color: #FFFFFF;
-  background: #1E1E1E;
-  border-radius: 8px;
+  background-color: transparent;
 }
 button.toggle.surface.inactive:hover {
-  background: #111111;
+  background-color: #353535;
 }
-button.toggle.inactive {
-  color: #E0E0E0;
-  background: #121212;
-  border-radius: 8px;
-}
-button.toggle.inactive:hover {
-  background: #1E1E1E;
+button:disabled, button.quiet:disabled, button.toggle.surface.inactive:disabled {
+  background-color: #282828;
+  color: rgba(255, 255, 255, 0.3);
+  cursor: not-allowed;
 }
 button.toggle.surface.inactive:disabled {
+  background-color: transparent;
+}
+button.dolly-option {
+  background: transparent;
   color: rgba(255, 255, 255, 0.5);
+  font-size: 12px;
+  gap: 4px;
+  padding: 2px 8px;
+}
+button.dolly-option svg {
+  width: 16px;
+  height: 16px;
+}
+button.dolly-option:hover, button.dolly-option.selected {
+  color: #FFFFFF;
 }
 
 .dolly-form-container {
-  display: flex;
-  flex-direction: column;
-  width: 92%;
+  width: 100%;
 }
 
 #dollyForm {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 1.5rem;
-  flex-grow: 1;
+  padding: 16px;
+}
+#dollyForm input {
+  box-sizing: border-box;
   width: 100%;
+  padding: 8px;
+  font-size: 16px;
+  color: #FFFFFF;
+  background: #121212;
+  border: none;
+  border-radius: 6px;
+  outline: 1px solid transparent;
+  transition: outline-color 0.2s ease-in-out;
+}
+#dollyForm input:focus {
+  outline-color: #9b54fd;
+}
+#dollyForm input::placeholder {
+  color: rgba(255, 255, 255, 0.5);
 }
 
-.form-item {
+.stepper {
   display: flex;
-  flex-direction: column;
-  align-items: start;
-  justify-content: center;
-  gap: 0.5rem;
-  width: 100%;
-}
-.form-item.row {
-  flex-direction: row;
   align-items: center;
-  justify-content: start;
-}
-.form-item label {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: start;
+  gap: 2px;
+  padding-left: 8px;
   color: #FFFFFF;
-  gap: 8px;
+  background: #1E1E1E;
+  border-radius: 6px;
 }
-.form-item label svg {
+.stepper > svg {
+  width: 20px;
   height: 20px;
 }
-.form-item input {
-  flex-grow: 1;
-  padding: 0.5rem;
-  font-size: 1rem;
-  border-radius: 5px;
-  background: #121212;
-  color: #FFFFFF;
-  transition: outline-color 0.2s ease-in-out;
-  border: none;
-  outline: 1px solid transparent;
-  width: 100%;
-}
-.form-item input:focus {
-  border-color: #9b54fd;
-  outline: 1px solid #9b54fd;
-}
-
-input.number {
-  padding: 0.5rem;
-  font-size: 1rem;
-  background: #121212;
-  color: #FFFFFF;
-  transition: border-bottom-color 0.2s ease-in-out;
-  border: 1px solid #121212;
+.stepper input {
   width: 2ch;
+  padding: 0;
+  font-size: 14px;
+  font-weight: bold;
   text-align: center;
+  color: #FFFFFF;
+  background: transparent;
+  border: none;
   outline: none;
 }
-input.number::-webkit-outer-spin-button, input.number::-webkit-inner-spin-button {
+.stepper input::-webkit-inner-spin-button {
   -webkit-appearance: none;
-  margin: 0;
 }
-input.number:focus {
-  border-bottom: 1px solid #9b54fd;
+.stepper input:focus {
+  box-shadow: 0 1px #9b54fd;
 }
 
 ul {
@@ -561,30 +509,6 @@ ul {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-}
-
-.error-message {
-  background-color: #CF6679;
-  color: #FFFFFF;
-  padding: 0.5rem;
-  border-radius: 5px;
-  font-size: 0.9rem;
-}
-
-.success-message {
-  background-color: #4CAF50;
-  color: #FFFFFF;
-  padding: 0.5rem;
-  border-radius: 5px;
-  font-size: 0.9rem;
-}
-
-.info-message {
-  background-color: #2196F3;
-  color: #FFFFFF;
-  padding: 0.5rem;
-  border-radius: 5px;
-  font-size: 0.9rem;
 }
 
 .app-table-container {
@@ -599,122 +523,58 @@ ul {
   width: 80%;
 }
 
-.table-wrapper {
-  background-color: #1E1E1E;
-  flex-shrink: 0; /* Prevents it from shrinking */
-  position: sticky;
-  top: 0;
-  z-index: 2;
-}
-.table-wrapper table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.table-wrapper table thead th {
-  padding: 10px;
+.table-header {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
+  height: 40px;
+  padding: 0 8px 0 16px;
   border-bottom: 1px solid #121212;
-  text-align: left;
-  background: #1E1E1E;
-  color: #FFFFFF;
-  position: sticky;
-  top: 0;
-  z-index: 3; /* Ensures it stays above scrolling content */
-  width: 30%;
   user-select: none;
 }
-.table-wrapper table thead th .th-container {
-  display: flex;
-  flex-direction: row;
-  gap: 8px;
-  align-items: center;
-  justify-content: start;
+.table-header h2 {
+  flex-grow: 1;
+  margin: 0;
+  font-size: 16px;
 }
-.table-wrapper table thead th svg {
-  height: 20px;
-  width: 20px;
-}
-.table-wrapper table thead th.name {
-  width: calc(100% - 40px - 40px - 30%);
-}
-.table-wrapper table thead th.padded-cell {
-  width: 40px;
+.table-header .delete {
+  min-width: 92px;
 }
 
 .table-body {
   overflow-anchor: none;
   overflow-y: auto;
   height: calc(100vh - 140px);
-  scrollbar-color: #9b54fd #1E1E1E;
-  scrollbar-width: thin;
-}
-.table-body::-webkit-scrollbar {
-  width: 10px;
-}
-.table-body::-webkit-scrollbar-track {
-  background: #1E1E1E;
-}
-.table-body::-webkit-scrollbar-thumb {
-  background: #9b54fd;
-  border-radius: 4px;
-}
-.table-body::-webkit-scrollbar-thumb:hover {
-  background: #b886fe;
 }
 .table-body table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
 }
-.table-body table tr {
+.table-body tr {
+  height: 40px;
+  cursor: pointer;
   transition: background-color 0.2s ease-in-out;
 }
-.table-body table tr:hover {
-  background-color: #191919;
+.table-body tr:hover {
+  background-color: #282828;
 }
-.table-body table tr:hover .controls-container {
-  opacity: 1;
+.table-body tr.selected {
+  background-color: rgba(155, 84, 253, 0.3);
+}
+.table-body tr.empty {
+  background: none;
+  cursor: default;
+  color: rgba(255, 255, 255, 0.5);
+  text-align: center;
 }
 .table-body td {
-  padding: 8px;
-  color: #FFFFFF;
-  width: 30%;
-}
-.table-body td.name {
-  width: calc(100% - 40px - 40px);
-  user-select: none;
-}
-.table-body td.name .tag-container {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 8px;
-  max-width: 100%;
+  padding: 0 16px;
   overflow: hidden;
-}
-.table-body td.padded-cell {
-  width: 40px;
-}
-.table-body td.padded-cell.selected svg {
-  color: #9b54fd;
-}
-.table-body td.padded-cell.unselected svg {
-  color: #333333;
-}
-.table-body td .controls-container {
-  display: flex;
-  flex-direction: row;
-  gap: 8px;
-  justify-content: end;
-  align-items: center;
-  color: #FFFFFF;
-  transition: opacity 0.2s ease-in-out;
-}
-.table-body td .controls-container button {
-  flex-direction: column;
-  gap: 1px;
-  padding: 2px 8px;
-}
-.table-body td .controls-container button span {
-  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: none;
 }
 
 .chip {
@@ -822,7 +682,7 @@ ul {
   flex-shrink: 0;
 }
 .notification .message.error {
-  background-color: #CF6679;
+  background-color: #d2190b;
   color: #FFFFFF;
 }
 .notification .message.success {

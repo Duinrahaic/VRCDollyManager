@@ -7,11 +7,15 @@ $on-background: #E0E0E0; // Text/icons on background
 $on-surface: #FFFFFF; // Text/icons on surface
 $on-primary: #FFFFFF; // Text/icons on primary (usually high contrast)
 $on-secondary: #000000; // Text/icons on secondary (usually high contrast)
-$danger: #dc1536; // Error color
+$surface-hover: lighten($surface, 4%);
+$control: lighten($surface, 9%); // Secondary buttons and unselected toggles
+$control-hover: lighten($surface, 15%);
+$selected: rgba($primary, 0.3);
+$muted: rgba($on-surface, 0.5);
 
 @mixin error
 {
-  background-color: #CF6679; // Error color
+  background-color: darken($danger, 15%);
   color: #FFFFFF; // Text/icons on error
 }
 
