@@ -29,15 +29,15 @@ public class DollyFileWatcherService : IDisposable
     {
         _dbContextFactory = dbContextFactory;
         _logger = logger;
-        
+
         Task.Run(async () =>
         {
             await Setup();
         });
     }
 
- 
-    
+
+
     private async Task Setup()
     {
         _logger.LogInformation("Starting DollyFileWatcherService...");
@@ -55,7 +55,7 @@ public class DollyFileWatcherService : IDisposable
             _logger.LogWarning("Failed to ensure CameraPaths folder exists at {Path}", DollyManagerFilePaths.GetCameraPathsFolder());
 
 
-        
+
 
         // Ensure database is created
         await using (var context = await _dbContextFactory.CreateDbContextAsync())
@@ -64,9 +64,9 @@ public class DollyFileWatcherService : IDisposable
         }
         _logger.LogInformation("Database ensured/created at {Path}", DollyManagerFilePaths.GetDatabaseFilePath());
 
-        
-        
-        
+
+
+
         // Setup file watcher
         _fileWatcher = new FileSystemWatcher(DollyManagerFilePaths.GetCameraPathsFolder(), "*.json")
         {
@@ -80,21 +80,21 @@ public class DollyFileWatcherService : IDisposable
 
         _logger.LogInformation("Started watching CameraPaths folder: {Path}", DollyManagerFilePaths.GetCameraPathsFolder());
 
-        
-        
-        
+
+
+
         // Initial sync
         _ = SyncFileSystemWithDatabaseAsync();
         LoadExistingFiles();
     }
 
- 
+
     private void LoadExistingFiles()
     {
         foreach (var file in Directory.GetFiles(DollyManagerFilePaths.GetCameraPathsFolder(), "*.json")) IndexFile(file).ConfigureAwait(true);
     }
-    
-    
+
+
     private void OnFileChanged(object sender, FileSystemEventArgs e)
     {
         if (e.Name == _ignore)
@@ -113,7 +113,7 @@ public class DollyFileWatcherService : IDisposable
         {
             RemoveDollyAsync(Path.GetFileName(e.FullPath)).Wait();
         }
-        catch 
+        catch
         {
             // _ignore
         }
@@ -181,7 +181,7 @@ public class DollyFileWatcherService : IDisposable
             OnDollyChanged(new DollyChangedEventArgs(dolly.Name, DollyChangeType.Added));
         }
     }
-    
+
     public async Task ImportDollyFile(Dolly dolly)
     {
         if (dolly == null || string.IsNullOrWhiteSpace(dolly.Name))
@@ -238,7 +238,7 @@ public class DollyFileWatcherService : IDisposable
 
     private string GenerateUniqueFileName(string baseName)
     {
-        
+
         var timeStamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
         return $"VRM_Import_{timeStamp}";
     }
@@ -293,7 +293,7 @@ public class DollyFileWatcherService : IDisposable
             await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
             string watchPath = DollyManagerFilePaths.GetCameraPathsFolder();
 
-            var existingFiles = Directory.GetFiles(watchPath,"*.json").Select(Path.GetFileName).ToHashSet();
+            var existingFiles = Directory.GetFiles(watchPath, "*.json").Select(Path.GetFileName).ToHashSet();
             var existingDollies = await dbContext.Dollies.ToDictionaryAsync(d => d.Name);
 
             foreach (var file in existingFiles)
@@ -309,14 +309,15 @@ public class DollyFileWatcherService : IDisposable
                     _logger.LogInformation($"Removing orphaned database entry: {dolly.Name}");
                     await RemoveDollyAsync(dolly.Name);
                 }
-        }catch (Exception ex)
+        }
+        catch (Exception ex)
         {
             _logger.LogCritical($"Failed to sync file system with database: {ex.Message}");
         }
 
     }
 
-  
+
 
 
     private void OnDollyChanged(DollyChangedEventArgs e)
@@ -326,20 +327,20 @@ public class DollyFileWatcherService : IDisposable
 
     public string GetVersion()
     {
-        var version = Assembly.GetExecutingAssembly().GetName().Version 
+        var version = Assembly.GetExecutingAssembly().GetName().Version
                       ?? new Version(0, 0, 0, 0);
         return $"{version.Major}.{version.Minor}.{version.Build}.{version.Revision}";
     }
 
     public void Dispose()
-    {        
+    {
         _fileWatcher.EnableRaisingEvents = false;
         Dispose(true);
         // ReSharper disable once GCSuppressFinalizeForTypeWithoutDestructor
         GC.SuppressFinalize(this);
     }
 
- 
+
 
     private void Dispose(bool disposing)
     {
