@@ -19,7 +19,7 @@
             <th class="name">
                 <div class="th-container">
                     <Blazicon Svg="Lucide.Video"/>
-                    Dolly (@_dollyCount)
+                    Dolly (@FilteredDollies.Count())
                 </div>
             </th>
             <th style="padding: 0; padding-right: 8px;">
@@ -87,7 +87,6 @@
     private Modal? Edit { get; set; } = null!;
 
     private Virtualize<Dolly>? _virtualizeRef;
-    private uint _dollyCount = 0;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -116,20 +115,20 @@
     }
 
 
-    private async ValueTask<ItemsProviderResult<Dolly>> LoadDollyData(ItemsProviderRequest request)
+    private IEnumerable<Dolly> FilteredDollies => string.IsNullOrWhiteSpace(_filter)
+        ? _dollies
+        : _dollies.Where(dolly =>
+            (!string.IsNullOrEmpty(dolly.Name) &&
+             dolly.Name.Contains(_filter, StringComparison.OrdinalIgnoreCase)) ||
+            (!string.IsNullOrEmpty(dolly.Alias) &&
+             dolly.Alias.Contains(_filter, StringComparison.OrdinalIgnoreCase)) ||
+            dolly.Tags.Any(tag => tag.Contains(_filter, StringComparison.OrdinalIgnoreCase)));
+
+    private ValueTask<ItemsProviderResult<Dolly>> LoadDollyData(ItemsProviderRequest request)
     {
-        var query = _dollies.AsQueryable();
-        await Task.CompletedTask;
-        if (!string.IsNullOrWhiteSpace(_filter))
-            query = query.Where(dolly =>
-                (!string.IsNullOrEmpty(dolly.Name) &&
-                 dolly.Name.Contains(_filter, StringComparison.OrdinalIgnoreCase)) ||
-                (!string.IsNullOrEmpty(dolly.Alias) &&
-                 dolly.Alias.Contains(_filter, StringComparison.OrdinalIgnoreCase)) ||
-                dolly.Tags.Any(tag => tag.Contains(_filter, StringComparison.OrdinalIgnoreCase)));
-        _dollyCount = (uint)query.Count(); // Get the total filtered count
-        var filteredItems = query.Skip(request.StartIndex).Take(request.Count).ToList();
-        return new ItemsProviderResult<Dolly>(filteredItems, query.Count());
+        var dollies = FilteredDollies.ToList();
+        var page = dollies.Skip(request.StartIndex).Take(request.Count);
+        return ValueTask.FromResult(new ItemsProviderResult<Dolly>(page, dollies.Count));
     }
 
     private async Task OnFilterUpdate(string filter)
