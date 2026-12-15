@@ -1,271 +1,215 @@
-﻿using System.Runtime.InteropServices;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text;
-using System.Windows.Forms;
 using Valve.VR;
 using VRCDollyManager.Models;
 
-namespace VRCDollyManager.Services.SteamVR
+namespace VRCDollyManager.Services.SteamVR;
+
+/// <summary>
+/// Connects to SteamVR whenever it is running. SteamVR is optional, and this never starts it.
+/// </summary>
+public class SteamVrService(ILogger<SteamVrService> logger) : BackgroundService, ISteamVrService
 {
-    /// <summary>
-    /// A hosted background service that manages SteamVR integration via OpenVR.
-    /// It can check installation status, register/unregister your app's VR manifest,
-    /// and polls for quit events to trigger a shutdown callback.
-    /// </summary>
-    public class SteamVrService : ISteamVrService, IDisposable
+    private const string ServerProcess = "vrserver";
+    private const string ManifestFile = "manifest.vrmanifest";
+    private static readonly TimeSpan ConnectInterval = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(500);
+    private static readonly uint EventSize = (uint)Marshal.SizeOf<VREvent_t>();
+
+    // Disconnecting unloads OpenVR, so it must not happen during a call from another thread.
+    private readonly object _openVr = new();
+
+    // The SteamVR last connected to. Its process stays for a while after it tells apps to quit.
+    private int? _serverId;
+
+    public event Action? Changed;
+
+    public bool IsConnected { get; private set; }
+
+    public bool AutoLaunch { get; private set; }
+
+    public bool TrySetAutoLaunch(bool enabled)
     {
-        /// <summary>
-        /// Raised whenever the SteamVR application manifest is added or removed.
-        /// The <see cref="SteamVrManifestChangedEvent.IsManifestInstalled"/> flag indicates
-        /// whether the manifest was registered (<c>true</c>) or unregistered (<c>false</c>).
-        /// </summary>
-        public event EventHandler<SteamVrManifestChangedEvent>? ManifestChanged;
-        /// <summary>
-        ///  Raised whenever the SteamVR application state changes.
-        /// The <see cref="SteamVrMonitorChangeEvent.Connected"/> flag indicates
-        /// whether the openvr is connected (<c>true</c>) or disconnected (<c>false</c>).
-        /// </summary>
-        public event EventHandler<SteamVrMonitorChangeEvent>? StateChanged;
-
-        private CVRSystem? _cVr;
-        private readonly ILogger<SteamVrService> _logger;
-        private Task? _pollingTask;
-        private CancellationTokenSource? _cts;
-
-        /// <summary>
-        /// Defines if OpenVr is connected (<c>true</c>) or disconnected (<c> false </c>)
-        /// </summary>
-        /// <returns><c>true</c> if connected; <c>false</c> if disconnected.</returns>
-        public bool IsInitialized { get; private set; } = false;
-
-
-        /// <summary>
-        /// Creates a new instance of <see cref="SteamVrService"/>.
-        /// </summary>
-        /// <param name="logger">The logger instance to record informational and error messages.</param>
-        public SteamVrService(ILogger<SteamVrService> logger)
+        lock (_openVr)
         {
-            _logger = logger;
-            _logger.LogInformation("SteamVrService Started.");
-            StartPolling();
-        }
-
-        /// <summary>
-        /// Checks whether the VR application identified by <see cref="AppConstants.VrApplicationName"/>
-        /// is currently registered with SteamVR.
-        /// </summary>
-        /// <param name="isInstalled">
-        /// When this method returns, set to <c>true</c> if the manifest is installed; otherwise <c>false</c>.
-        /// </param>
-        /// <returns><c>true</c> if the check could be performed; <c>false</c> on error.</returns>
-        public bool TryIsInstalled(out bool isInstalled)
-        {
-            isInstalled = false;
-            try
-            {
-                if (OpenVR.System == null)
-                {
-                    return false;
-                }
-
-                isInstalled = OpenVR.Applications.IsApplicationInstalled(AppConstants.VrApplicationName);
-                return true;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Unable to verify registration state with SteamVR");
+            if (!IsConnected || (enabled && !TryRegister()))
                 return false;
-            }
+
+            if (!Succeeded(OpenVR.Applications.SetApplicationAutoLaunch(AppConstants.VrApplicationName, enabled),
+                    enabled ? "turn on auto-launch" : "turn off auto-launch"))
+                return false;
+
+            AutoLaunch = enabled;
         }
 
-        /// <summary>
-        /// Attempts to register this application's manifest with SteamVR so it will auto-launch.
-        /// Also enables auto-launch of the application in SteamVR.
-        /// </summary>
-        /// <returns><c>true</c> if registration succeeded; <c>false</c> otherwise.</returns>
-        public bool TryRegister()
+        logger.LogInformation("SteamVR auto-launch turned {State}.", enabled ? "on" : "off");
+        Changed?.Invoke();
+        return true;
+    }
+
+    protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
+        Task.Run(() => MonitorAsync(stoppingToken), stoppingToken);
+
+    private async Task MonitorAsync(CancellationToken stoppingToken)
+    {
+        try
         {
-            try
+            while (true)
             {
-                if (TryIsInstalled(out var isInstalled))
-                {
-                    if (isInstalled)
-                    {
-                        _logger.LogError("Unable to register with SteamVR: Manifest is already installed.");
-                        return false;
-                    }
-                }
+                if (IsConnected)
+                    Poll();
                 else
-                {
-                    _logger.LogError("Unable to register manifest. Unable to communicate with SteamVR.");
-                    return false;
-                }
+                    TryConnect();
 
-                string executablePath = Application.ExecutablePath;
-                string executableDir = Path.GetDirectoryName(executablePath)!;
-
-                EVRApplicationError error = OpenVR.Applications.AddApplicationManifest(
-                    Path.Join(executableDir, "manifest.vrmanifest"),
-                    false);
-
-                if (error != EVRApplicationError.None)
-                {
-                    _logger.LogError($"Unable to register with SteamVR: {error}");
-                    return false;
-                }
-
-                // Enable SteamVR auto-launch for this app
-                OpenVR.Applications.SetApplicationAutoLaunch(AppConstants.VrApplicationName, true);
-
-                _logger.LogInformation($"{AppConstants.VrApplicationName} is registered successfully.");
-                ManifestChanged?.Invoke(this, new SteamVrManifestChangedEvent(true));
-                return true;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "An unhandled exception occurred while trying to register with SteamVR");
-                return false;
+                await Task.Delay(IsConnected ? PollInterval : ConnectInterval, stoppingToken);
             }
         }
-
-        /// <summary>
-        /// Attempts to unregister this application's manifest from SteamVR and disable auto-launch.
-        /// </summary>
-        /// <returns><c>true</c> if unregistration succeeded; <c>false</c> otherwise.</returns>
-        public bool TryUnregister()
+        catch (OperationCanceledException)
         {
-            try
+            Disconnect();
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "SteamVR support stopped working.");
+            Disconnect();
+        }
+    }
+
+    private void TryConnect()
+    {
+        var servers = GetServerIds();
+        if (servers.Length == 0 || (_serverId is { } previous && servers.Contains(previous)))
+            return;
+
+        lock (_openVr)
+        {
+            // Background only attaches to a running SteamVR. Other application types would start it.
+            var error = EVRInitError.None;
+            OpenVR.Init(ref error, EVRApplicationType.VRApplication_Background);
+            if (error != EVRInitError.None)
             {
-                if (TryIsInstalled(out var isInstalled))
-                {
-                    if (!isInstalled)
-                    {
-                        _logger.LogError("Unable to unregister with SteamVR: Manifest is not installed.");
-                        return false;
-                    }
-                }
-                else
-                {
-                    _logger.LogError("Unable to unregister manifest. Unable to communicate with SteamVR.");
-                    return false;
-                }
-
-                var sb = new StringBuilder(512);
-                EVRApplicationError error = EVRApplicationError.None;
-
-                OpenVR.Applications.GetApplicationPropertyString(
-                    AppConstants.VrApplicationName,
-                    EVRApplicationProperty.WorkingDirectory_String,
-                    sb, (uint)sb.Capacity, ref error);
-
-                string manifestPath = Path.Join(sb.ToString(), "manifest.vrmanifest");
-                error = OpenVR.Applications.RemoveApplicationManifest(manifestPath);
-
-                if (error != EVRApplicationError.None)
-                {
-                    _logger.LogError($"Unable to unregister with SteamVR: {error}");
-                    return false;
-                }
-
-                _logger.LogInformation($"{AppConstants.VrApplicationName} is unregistered successfully.");
-                ManifestChanged?.Invoke(this, new SteamVrManifestChangedEvent(false));
-                return true;
+                logger.LogDebug("SteamVR isn't ready: {Error}", error);
+                return;
             }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "An unhandled exception occurred while trying to unregister with SteamVR");
-                return false;
-            }
+
+            _serverId = servers[0];
+            IsConnected = true;
+            AutoLaunch = ReadAutoLaunch();
         }
 
-        /// <summary>
-        /// Handles a SteamVR quit event by performing an application shutdown.
-        /// </summary>
-        private void Shutdown()
+        logger.LogInformation("Connected to SteamVR. VR mode: {IsVRMode}", AppFlags.IsVRMode);
+        Changed?.Invoke();
+    }
+
+    private void Poll()
+    {
+        if (HasQuit())
         {
-            _logger.LogInformation("Shutdown requested by SteamVR. VR mode: " + (AppFlags.IsVRMode ? "Enabled" : "Disabled"));
-            StateChanged?.Invoke(this, new SteamVrMonitorChangeEvent(false));
-            if (!AppFlags.IsVRMode) return;
-            StopPolling();
-            _logger.LogError("Shutdown requested by SteamVR.");
-            Environment.Exit(0);
+            logger.LogInformation("SteamVR is closing.");
+            Disconnect();
+            if (AppFlags.IsVRMode)
+                Environment.Exit(0);
+            return;
         }
 
-        /// <summary>
-        /// Initializes the OpenVR system for background polling of VR events.
-        /// </summary>
-        private void Initialize()
+        // It can also be changed in SteamVR's own settings.
+        bool changed;
+        lock (_openVr)
         {
-            EVRInitError error = EVRInitError.None;
-            _cVr = OpenVR.Init(ref error, EVRApplicationType.VRApplication_Background);
-            if (error == EVRInitError.None)
+            var autoLaunch = ReadAutoLaunch();
+            changed = autoLaunch != AutoLaunch;
+            AutoLaunch = autoLaunch;
+        }
+
+        if (changed)
+            Changed?.Invoke();
+    }
+
+    private bool HasQuit()
+    {
+        lock (_openVr)
+        {
+            var vrEvent = new VREvent_t();
+            while (OpenVR.System.PollNextEvent(ref vrEvent, EventSize))
             {
-                _logger.LogInformation("OpenVR initialized successfully.");
-                IsInitialized = true;
-                StateChanged?.Invoke(this, new SteamVrMonitorChangeEvent(true));
+                if (vrEvent.eventType == (uint)EVREventType.VREvent_Quit)
+                    return true;
             }
+
+            return false;
         }
+    }
 
-        /// <summary>
-        /// Continuously polls SteamVR events and triggers <see cref="Shutdown"/> on quit.
-        /// </summary>
-        /// <param name="stoppingToken">
-        /// A cancellation token that signals when the host is stopping.
-        /// </param>
-        /// <returns>A task that completes when the service is stopped.</returns>
-        private void PollSteamVrEvents(CancellationToken token)
+    /// <remarks>
+    /// Must follow a quit event within five seconds. Otherwise OpenVR aborts this process, and SteamVR may kill it.
+    /// </remarks>
+    private void Disconnect()
+    {
+        lock (_openVr)
         {
-            VREvent_t evt = new VREvent_t();
-            uint eventSize = (uint)Marshal.SizeOf(evt);
-
-            while (!token.IsCancellationRequested)
-            {
-                try
-                {
-                    if (!IsInitialized)
-                    {
-                        Initialize();
-                    }
-                    else if (IsInitialized
-                             && OpenVR.System != null
-                             && OpenVR.System.PollNextEvent(ref evt, eventSize))
-                    {
-                        if (evt.eventType == (uint)EVREventType.VREvent_Quit)
-                        {
-                            Shutdown();
-                        }
-                    }
-                }
-                catch
-                {
-                    // Ignore polling errors
-                }
-
-                Thread.Sleep(100);
-            }
-        }
-
-        private void StartPolling()
-        {
-            if (_pollingTask is { IsCompleted: false })
+            if (!IsConnected)
                 return;
 
-            _cts = new CancellationTokenSource();
-            var token = _cts.Token;
-
-            _pollingTask = Task.Run(() => PollSteamVrEvents(token), token);
+            OpenVR.Shutdown();
+            IsConnected = false;
+            AutoLaunch = false;
         }
 
-        private void StopPolling()
+        Changed?.Invoke();
+    }
+
+    private static bool ReadAutoLaunch() =>
+        OpenVR.Applications.IsApplicationInstalled(AppConstants.VrApplicationName)
+        && OpenVR.Applications.GetApplicationAutoLaunch(AppConstants.VrApplicationName);
+
+    /// <summary>Registers this copy of the app with SteamVR, without auto-launch.</summary>
+    private bool TryRegister()
+    {
+        var applications = OpenVR.Applications;
+        var manifest = Path.Join(AppContext.BaseDirectory, ManifestFile);
+        var isInstalled = applications.IsApplicationInstalled(AppConstants.VrApplicationName);
+        if (isInstalled)
         {
-            if (_cts is { IsCancellationRequested: false })
-            {
-                _cts.Cancel();
-            }
+            var registered = GetRegisteredManifest();
+            if (string.Equals(registered, manifest, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            // The app has moved, and SteamVR would keep opening the old copy.
+            Succeeded(applications.RemoveApplicationManifest(registered), "unregister the old copy");
         }
 
-        public void Dispose()
-        {
-            StopPolling();
-        }
+        if (!Succeeded(applications.AddApplicationManifest(manifest, false), "register"))
+            return false;
+
+        // SteamVR remembers auto-launch for apps that were unregistered, so a new registration could start with it on.
+        return isInstalled
+               || Succeeded(applications.SetApplicationAutoLaunch(AppConstants.VrApplicationName, false), "register without auto-launch");
+    }
+
+    private static string GetRegisteredManifest()
+    {
+        var folder = new StringBuilder(1024);
+        var error = EVRApplicationError.None;
+        OpenVR.Applications.GetApplicationPropertyString(AppConstants.VrApplicationName,
+            EVRApplicationProperty.WorkingDirectory_String, folder, (uint)folder.Capacity, ref error);
+        return Path.GetFullPath(Path.Join(folder.ToString(), ManifestFile));
+    }
+
+    private bool Succeeded(EVRApplicationError error, string action)
+    {
+        if (error == EVRApplicationError.None)
+            return true;
+
+        logger.LogError("SteamVR couldn't {Action}: {Error}", action, error);
+        return false;
+    }
+
+    private static int[] GetServerIds()
+    {
+        var processes = Process.GetProcessesByName(ServerProcess);
+        var ids = Array.ConvertAll(processes, process => process.Id);
+        Array.ForEach(processes, process => process.Dispose());
+        return ids;
     }
 }

@@ -187,6 +187,7 @@ namespace Valve.VR
         [MarshalAs(UnmanagedType.FunctionPtr)] internal _GetPropErrorNameFromEnum GetPropErrorNameFromEnum;
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.I1)]
         internal delegate bool _PollNextEvent(ref VREvent_t pEvent, uint uncbVREvent);
 
         [MarshalAs(UnmanagedType.FunctionPtr)] internal _PollNextEvent PollNextEvent;
@@ -399,6 +400,7 @@ namespace Valve.VR
         [MarshalAs(UnmanagedType.FunctionPtr)] internal _RemoveApplicationManifest RemoveApplicationManifest;
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.I1)]
         internal delegate bool _IsApplicationInstalled(IntPtr pchAppKey);
 
         [MarshalAs(UnmanagedType.FunctionPtr)] internal _IsApplicationInstalled IsApplicationInstalled;
@@ -487,6 +489,7 @@ namespace Valve.VR
         [MarshalAs(UnmanagedType.FunctionPtr)] internal _SetApplicationAutoLaunch SetApplicationAutoLaunch;
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.I1)]
         internal delegate bool _GetApplicationAutoLaunch(IntPtr pchAppKey);
 
         [MarshalAs(UnmanagedType.FunctionPtr)] internal _GetApplicationAutoLaunch GetApplicationAutoLaunch;
