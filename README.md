@@ -90,7 +90,7 @@ If **Auto-launch with SteamVR** is on, turn it off and on again in the new versi
 ### Importing
 1. Drag and drop the dolly file into the Dolly Manager window.
 2. The dolly will be automatically ingested and added to the list.
-3. If the dolly is already in the list, it will be updated with the new information.
+3. If the name is already taken, both dollies are kept and the imported one gets a number, such as `shot (2).json`.
 
 
 ### OSC Addresses

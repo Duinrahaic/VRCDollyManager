@@ -93,6 +93,16 @@ button{
 	cursor: not-allowed;
   }
   
+  &.danger
+  {
+	background-color: darken($danger, 15%);
+
+	&:hover
+	{
+	  background-color: darken($danger, 20%);
+	}
+  }
+
   &.dolly-option
   {
 	background: transparent;

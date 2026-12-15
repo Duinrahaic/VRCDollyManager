@@ -2,6 +2,7 @@
 @using System.Text.Json.Serialization
 @using VRCDollyManager.Extensions
 @using VRCDollyManager.Models
+@implements IDisposable
 @using VRCDollyManager.Services
 @inject DollyFileWatcherService DollyService
 @inject IJSRuntime JS
@@ -26,9 +27,9 @@
                         <Blazicon Svg="Lucide.Pencil" />
                         Edit
                     </button>
-                    <button disabled="@(_selectedDolly == null)" @onclick="DeleteDolly" style="padding:4px;">
+                    <button disabled="@(_selectedDolly == null)" @onclick="DeleteDolly" class="@(_confirmDelete ? "danger" : null)" style="padding:4px;">
                         <Blazicon Svg="Lucide.Trash"/>
-                        Delete
+                        <span style="width: @(DeleteTextConfirm.Length)ch;">@(_confirmDelete ? DeleteTextConfirm : DeleteText)</span>
                     </button>
                     <button disabled="@(_selectedDolly == null)" @onclick="AddToDirector" style="padding:4px;">
                         <Blazicon Svg="Lucide.ListPlus"/>
@@ -97,6 +98,7 @@
  
     private void OnSelect(Dolly dolly)
     {
+        DisarmDelete();
         _selectedDolly = _selectedDolly == dolly ? null : dolly;
         SelectedDollyChanged.InvokeAsync(_selectedDolly);
     }
@@ -140,12 +142,49 @@
         if(_selectedDolly == null) return;
         Edit?.OpenModal();
     }    
-    private void DeleteDolly()
+
+    private const string DeleteText = "Delete";
+    private const string DeleteTextConfirm = "Confirm";
+    private bool _confirmDelete;
+    private CancellationTokenSource? _confirmTimeout;
+
+    private async Task DeleteDolly()
     {
         if (_selectedDolly == null) return;
-        DollyService.RemoveDollyAsync(_selectedDolly.Name);
+        if (!_confirmDelete)
+        {
+            _confirmDelete = true;
+            _confirmTimeout = new CancellationTokenSource();
+            _ = DisarmDeleteAsync(_confirmTimeout.Token);
+            return;
+        }
+
+        DisarmDelete();
+        var name = _selectedDolly.Name;
+        _selectedDolly = null;
+        await DollyService.DeleteDollyAsync(name);
         CloseEdit();
     }
+
+    private void DisarmDelete()
+    {
+        _confirmTimeout?.Cancel();
+        _confirmDelete = false;
+    }
+
+    private async Task DisarmDeleteAsync(CancellationToken token)
+    {
+        try { await Task.Delay(TimeSpan.FromSeconds(5), token); }
+        catch (OperationCanceledException) { return; }
+        await InvokeAsync(() =>
+        {
+            if (token.IsCancellationRequested) return;
+            _confirmDelete = false;
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose() => _confirmTimeout?.Cancel();
     
     private void UpdateEditDolly()
     {

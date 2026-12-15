@@ -1,6 +1,5 @@
 ﻿using System.Reflection;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using VRCDollyManager.Data;
 using VRCDollyManager.Extensions;
@@ -19,7 +18,9 @@ public class DollyFileWatcherService : IDisposable
     private readonly ILogger<DollyFileWatcherService> _logger;
     private FileSystemWatcher? _fileWatcher;
     private bool _disposed = false;
-    private string _ignore = string.Empty;
+
+    // Held by anything that changes the camera path folder or the database, so none of it sees the other half done.
+    private readonly SemaphoreSlim _gate = new(1, 1);
 
     public event EventHandler<DollyChangedEventArgs>? DollyChanged;
 
@@ -29,15 +30,15 @@ public class DollyFileWatcherService : IDisposable
     {
         _dbContextFactory = dbContextFactory;
         _logger = logger;
-        
+
         Task.Run(async () =>
         {
             await Setup();
         });
     }
 
- 
-    
+
+
     private async Task Setup()
     {
         _logger.LogInformation("Starting DollyFileWatcherService...");
@@ -55,7 +56,7 @@ public class DollyFileWatcherService : IDisposable
             _logger.LogWarning("Failed to ensure CameraPaths folder exists at {Path}", DollyManagerFilePaths.GetCameraPathsFolder());
 
 
-        
+
 
         // Ensure database is created
         await using (var context = await _dbContextFactory.CreateDbContextAsync())
@@ -64,9 +65,9 @@ public class DollyFileWatcherService : IDisposable
         }
         _logger.LogInformation("Database ensured/created at {Path}", DollyManagerFilePaths.GetDatabaseFilePath());
 
-        
-        
-        
+
+
+
         // Setup file watcher
         _fileWatcher = new FileSystemWatcher(DollyManagerFilePaths.GetCameraPathsFolder(), "*.json")
         {
@@ -80,29 +81,23 @@ public class DollyFileWatcherService : IDisposable
 
         _logger.LogInformation("Started watching CameraPaths folder: {Path}", DollyManagerFilePaths.GetCameraPathsFolder());
 
-        
-        
-        
+
+
+
         // Initial sync
         _ = SyncFileSystemWithDatabaseAsync();
         LoadExistingFiles();
     }
 
- 
+
     private void LoadExistingFiles()
     {
         foreach (var file in Directory.GetFiles(DollyManagerFilePaths.GetCameraPathsFolder(), "*.json")) IndexFile(file).ConfigureAwait(true);
     }
-    
-    
+
+
     private void OnFileChanged(object sender, FileSystemEventArgs e)
     {
-        if (e.Name == _ignore)
-        {
-            _ignore = string.Empty;
-            return;
-        }
-
         if (e.ChangeType == WatcherChangeTypes.Created || e.ChangeType == WatcherChangeTypes.Changed)
             _ = IndexFile(e.FullPath);
     }
@@ -111,9 +106,9 @@ public class DollyFileWatcherService : IDisposable
     {
         try
         {
-            RemoveDollyAsync(Path.GetFileName(e.FullPath)).Wait();
+            RemoveDollyAsync(Path.GetFileName(e.FullPath), deleteFile: false).Wait();
         }
-        catch 
+        catch
         {
             // _ignore
         }
@@ -139,24 +134,20 @@ public class DollyFileWatcherService : IDisposable
 
     public async Task<bool> TryAddDollyAsync(Models.Dolly dolly)
     {
-        await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+        bool added;
+        await _gate.WaitAsync();
         try
         {
-            if (!await dbContext.Dollies.AnyAsync(d => d.Name == dolly.Name)) // Check inside the same context
-            {
-                dbContext.Dollies.Add(dolly);
-                await dbContext.SaveChangesAsync();
-                OnDollyChanged(new DollyChangedEventArgs(dolly.Name, DollyChangeType.Added));
-                return true;
-            }
+            added = await AddEntryAsync(dolly);
         }
-        catch (DbUpdateException ex) when
-            ((ex.InnerException as SqliteException)?.SqliteErrorCode == 19) // Handle UNIQUE constraint
+        finally
         {
-            _logger.LogInformation($"Skipping duplicate entry: {dolly.Name}");
+            _gate.Release();
         }
 
-        return false;
+        if (added)
+            OnDollyChanged(new DollyChangedEventArgs(dolly.Name, DollyChangeType.Added));
+        return added;
     }
 
     public async Task<List<Dolly>> GetAllDolliesAsync()
@@ -171,60 +162,65 @@ public class DollyFileWatcherService : IDisposable
         return await dbContext.Dollies.FirstOrDefaultAsync(d => d.Name == name);
     }
 
-    public async Task AddDollyAsync(Dolly dolly)
+    // Call with the gate held.
+    private async Task<bool> AddEntryAsync(Dolly dolly)
     {
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
-        if (!await dbContext.Dollies.AnyAsync(d => d.Name == dolly.Name))
-        {
-            dbContext.Dollies.Add(dolly);
-            await dbContext.SaveChangesAsync();
-            OnDollyChanged(new DollyChangedEventArgs(dolly.Name, DollyChangeType.Added));
-        }
+        if (await dbContext.Dollies.AnyAsync(d => d.Name == dolly.Name))
+            return false;
+
+        dbContext.Dollies.Add(dolly);
+        await dbContext.SaveChangesAsync();
+        return true;
     }
-    
+
     public async Task ImportDollyFile(Dolly dolly)
     {
         if (dolly == null || string.IsNullOrWhiteSpace(dolly.Name))
             throw new ArgumentException("Dolly data is invalid.");
 
         string folderPath = DollyManagerFilePaths.GetCameraPathsFolder();
-        string fileName = Path.GetFileNameWithoutExtension(dolly.Name) + ".json"; // ensure .json
-        string filePath = Path.Combine(folderPath, fileName);
+        string filePath = Path.Combine(folderPath, dolly.Name);
+        bool imported = false;
 
-        await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
-        if (File.Exists(filePath) || await dbContext.Dollies.AnyAsync(d => d.Name == fileName))
-        {
-            string newFileName = GenerateUniqueFileName(fileName);
-            fileName = newFileName;
-            filePath = Path.Combine(folderPath, fileName);
-            dolly.Name = fileName;
-        }
-        else
-        {
-            dolly.Name = fileName; // normalize to "xxx.json"
-        }
-
-        _ignore = fileName;
-        await Task.Delay(1); // tiny delay to ensure _ignore is set
-
+        await _gate.WaitAsync();
         try
         {
+            await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
+
+            // A taken name gets the first free number: "shot.json", "shot (2).json", "shot (3).json".
+            string baseName = Path.GetFileNameWithoutExtension(dolly.Name);
+            string suffix = string.Empty;
+            dolly.Name = $"{baseName}.json";
+            for (var copy = 2;
+                 File.Exists(Path.Combine(folderPath, dolly.Name)) ||
+                 await dbContext.Dollies.AnyAsync(d => d.Name == dolly.Name);
+                 copy++)
+            {
+                suffix = $" ({copy})";
+                dolly.Name = $"{baseName}{suffix}.json";
+            }
+
+            // The list shows the alias in place of the name, so a copy that shares one needs the number there too.
+            if (!string.IsNullOrEmpty(dolly.Alias) && await dbContext.Dollies.AnyAsync(d => d.Alias == dolly.Alias))
+                dolly.Alias += suffix;
+
             // Serialize keyframes
             var data = JsonSerializer.Serialize(dolly.KeyFrames, new JsonSerializerOptions
             {
                 WriteIndented = true
             });
 
-            if (!await dbContext.Dollies.AnyAsync(d => d.Name == dolly.Name))
+            // Write the file before its entry, because an entry without a file is removed as orphaned.
+            filePath = Path.Combine(folderPath, dolly.Name);
+            await using (var writer = new StreamWriter(new FileStream(filePath, FileMode.CreateNew)))
             {
-                dbContext.Dollies.Add(dolly);
-                await dbContext.SaveChangesAsync();
+                await writer.WriteAsync(data);
             }
 
-            // Write JSON file
-            await File.WriteAllTextAsync(filePath, data);
-
-            OnDollyChanged(new DollyChangedEventArgs(dolly.Name, DollyChangeType.Added));
+            dbContext.Dollies.Add(dolly);
+            await dbContext.SaveChangesAsync();
+            imported = true;
         }
         catch (Exception ex)
         {
@@ -232,15 +228,11 @@ public class DollyFileWatcherService : IDisposable
         }
         finally
         {
-            _ignore = string.Empty; // always reset ignore flag
+            _gate.Release();
         }
-    }
 
-    private string GenerateUniqueFileName(string baseName)
-    {
-        
-        var timeStamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-        return $"VRM_Import_{timeStamp}";
+        if (imported)
+            OnDollyChanged(new DollyChangedEventArgs(dolly.Name, DollyChangeType.Added));
     }
 
     public async Task UpdateDollyAsync(Models.Dolly dolly)
@@ -256,22 +248,42 @@ public class DollyFileWatcherService : IDisposable
         }
     }
 
-    public async Task RemoveDollyAsync(string fileName)
+    /// <summary>Permanently deletes a dolly, including its camera path file.</summary>
+    public Task DeleteDollyAsync(string fileName) => RemoveDollyAsync(fileName, deleteFile: true);
+
+    private async Task RemoveDollyAsync(string fileName, bool deleteFile)
+    {
+        bool removed;
+        await _gate.WaitAsync();
+        try
+        {
+            if (deleteFile)
+                RemoveDollyFile(fileName);
+            removed = await RemoveEntryAsync(fileName);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        if (removed)
+            OnDollyChanged(new DollyChangedEventArgs(fileName, DollyChangeType.Removed));
+    }
+
+    // Call with the gate held. Never touches the file: it may be back by now, or differ only in letter case.
+    private async Task<bool> RemoveEntryAsync(string fileName)
     {
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
         var dolly = await dbContext.Dollies.FirstOrDefaultAsync(d => d.Name == fileName);
-        if (dolly != null)
-        {
-            dbContext.Dollies.Remove(dolly);
-            await dbContext.SaveChangesAsync();
+        if (dolly == null)
+            return false;
 
-            RemoveDollyFile(fileName);
-
-            OnDollyChanged(new DollyChangedEventArgs(fileName, DollyChangeType.Removed));
-        }
+        dbContext.Dollies.Remove(dolly);
+        await dbContext.SaveChangesAsync();
+        return true;
     }
 
-    public void RemoveDollyFile(string fileName)
+    private void RemoveDollyFile(string fileName)
     {
         var filePath = Path.Combine(DollyManagerFilePaths.GetCameraPathsFolder(), fileName);
         if (File.Exists(filePath))
@@ -288,35 +300,47 @@ public class DollyFileWatcherService : IDisposable
 
     public async Task SyncFileSystemWithDatabaseAsync()
     {
+        var changes = new List<DollyChangedEventArgs>();
+        await _gate.WaitAsync();
         try
         {
             await using var dbContext = await _dbContextFactory.CreateDbContextAsync();
             string watchPath = DollyManagerFilePaths.GetCameraPathsFolder();
 
-            var existingFiles = Directory.GetFiles(watchPath,"*.json").Select(Path.GetFileName).ToHashSet();
+            var existingFiles = Directory.GetFiles(watchPath, "*.json").Select(Path.GetFileName).ToHashSet();
             var existingDollies = await dbContext.Dollies.ToDictionaryAsync(d => d.Name);
 
             foreach (var file in existingFiles)
                 if (!existingDollies.ContainsKey(file))
                 {
                     _logger.LogInformation($"Adding missing file to database: {file}");
-                    await AddDollyAsync(new Models.Dolly { Name = file });
+                    if (await AddEntryAsync(new Models.Dolly { Name = file }))
+                        changes.Add(new DollyChangedEventArgs(file, DollyChangeType.Added));
                 }
 
             foreach (var dolly in existingDollies.Values)
                 if (!existingFiles.Contains(dolly.Name))
                 {
                     _logger.LogInformation($"Removing orphaned database entry: {dolly.Name}");
-                    await RemoveDollyAsync(dolly.Name);
+                    if (await RemoveEntryAsync(dolly.Name))
+                        changes.Add(new DollyChangedEventArgs(dolly.Name, DollyChangeType.Removed));
                 }
-        }catch (Exception ex)
+        }
+        catch (Exception ex)
         {
             _logger.LogCritical($"Failed to sync file system with database: {ex.Message}");
         }
+        finally
+        {
+            _gate.Release();
+        }
+
+        foreach (var change in changes)
+            OnDollyChanged(change);
 
     }
 
-  
+
 
 
     private void OnDollyChanged(DollyChangedEventArgs e)
@@ -333,14 +357,14 @@ public class DollyFileWatcherService : IDisposable
     }
 
     public void Dispose()
-    {        
+    {
         _fileWatcher.EnableRaisingEvents = false;
         Dispose(true);
         // ReSharper disable once GCSuppressFinalizeForTypeWithoutDestructor
         GC.SuppressFinalize(this);
     }
 
- 
+
 
     private void Dispose(bool disposing)
     {
