@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+cd "$(git rev-parse --show-toplevel)"
+
+if ! command -v dotnet >/dev/null 2>&1; then
+    echo "Push blocked: dotnet SDK is required for the Release build."
+    exit 1
+fi
+
+if ! dotnet build VRCDollyManager.sln --configuration Release; then
+    echo "Push blocked: the Release build failed."
+    exit 1
+fi
