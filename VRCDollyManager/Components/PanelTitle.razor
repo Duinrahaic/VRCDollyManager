@@ -1,26 +1,18 @@
-@* A side panel's title, with a button that shows how to use the panel *@
+@* A side panel's title, with a button that says what the panel is *@
 <h2>@Title</h2>
-<button class="ghost icon info" aria-label="How to use" @ref="_button" @onclick="() => _help.OpenByAsync(_button)">
+<button class="ghost icon info" aria-label="About @Title" @ref="_button" @onclick="() => _about.OpenByAsync(_button)">
     <Blazicon Svg="Lucide.Info"/>
 </button>
 
-<Menu @ref="_help">
-    <ul class="help">
-        @foreach (var (icon, text) in Help)
-        {
-            <li>
-                <Blazicon Svg="@icon"/>
-                @text
-            </li>
-        }
-    </ul>
+<Menu @ref="_about">
+    <p>@Description</p>
 </Menu>
 
 @code {
     private ElementReference _button;
-    private Menu _help = null!;
+    private Menu _about = null!;
 
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
 
-    [Parameter, EditorRequired] public IReadOnlyList<(SvgIcon Icon, string Text)> Help { get; set; } = [];
+    [Parameter, EditorRequired] public string Description { get; set; } = string.Empty;
 }

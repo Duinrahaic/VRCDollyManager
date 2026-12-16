@@ -44,36 +44,19 @@
     }
   }
 
+  p
+  {
+    max-width: 15rem;
+    margin: 0;
+    padding: 0.375rem 0.5rem;
+    line-height: 1.4;
+  }
+
   hr
   {
     width: calc(100% - 0.75rem);
     margin: 0.25rem auto;
     border: none;
     border-top: 1px solid $control-hover;
-  }
-}
-
-.help
-{
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-  margin: 0;
-  padding: 0.5rem 0.625rem;
-  line-height: 1.35;
-  list-style: none;
-
-  @include icon-size($icon-small);
-
-  li
-  {
-    display: flex;
-    gap: 0.625rem;
-  }
-
-  svg
-  {
-    margin-top: 0.0625rem;
-    color: $muted;
   }
 }

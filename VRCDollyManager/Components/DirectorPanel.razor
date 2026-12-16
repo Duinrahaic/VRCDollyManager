@@ -8,7 +8,7 @@
 @implements IDisposable
 
 <header>
-    <PanelTitle Title="Director" Help="Help"/>
+    <PanelTitle Title="Director" Description="Build a chain of dollies that play one after another."/>
 </header>
 <div class="bar">
     <input placeholder="Chain name" aria-label="Chain name" autocomplete="off" @ref="_nameInput" @bind:get="_chainName" @bind:set="SetChainNameAsync"/>
@@ -86,16 +86,6 @@
 
 @code
 {
-    private static readonly (SvgIcon, string)[] Help =
-    [
-        (Lucide.ListPlus, "Queue adds the selected dolly"),
-        (Lucide.MousePointerClick, "Click a dolly to move or remove it"),
-        (Lucide.Play, "Play starts from the selected dolly"),
-        (Lucide.ScanFace, "Keeps the camera on you as it plays"),
-        (Lucide.Save, "Autosaved. A new name makes a copy"),
-        (Lucide.ChevronDown, "Open or start another chain")
-    ];
-
     private List<DirectorDolly> _chain = new();
     private List<string> _chainNames = new();
     private string _chainName = string.Empty;

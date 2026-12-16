@@ -460,33 +460,17 @@ input::placeholder {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.menu p {
+  max-width: 15rem;
+  margin: 0;
+  padding: 0.375rem 0.5rem;
+  line-height: 1.4;
+}
 .menu hr {
   width: calc(100% - 0.75rem);
   margin: 0.25rem auto;
   border: none;
   border-top: 1px solid #444444;
-}
-
-.help {
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-  margin: 0;
-  padding: 0.5rem 0.625rem;
-  line-height: 1.35;
-  list-style: none;
-}
-.help svg {
-  width: 1.0625rem;
-  height: 1.0625rem;
-}
-.help li {
-  display: flex;
-  gap: 0.625rem;
-}
-.help svg {
-  margin-top: 0.0625rem;
-  color: rgba(255, 255, 255, 0.62);
 }
 
 .notification {

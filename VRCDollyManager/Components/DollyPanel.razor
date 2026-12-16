@@ -5,7 +5,7 @@
 @implements IDisposable
 
 <header>
-    <PanelTitle Title="Dollies" Help="Help"/>
+    <PanelTitle Title="Dollies" Description="All your saved VRChat camera paths, ready to preview and play."/>
     <span class="spacer"></span>
     <button class="ghost icon @(_refreshing ? "refreshing" : "")" aria-label="Refresh" @onclick="Refresh">
         <Blazicon Svg="Lucide.RefreshCw"/>
@@ -42,15 +42,6 @@
 </ul>
 @code
 {
-    private static readonly (SvgIcon, string)[] Help =
-    [
-        (Lucide.MousePointerClick, "Click a dolly to preview it"),
-        (Lucide.MonitorDown, "Load it into VRChat, then press Play"),
-        (Lucide.Ellipsis, "Right-click a dolly for everything else"),
-        (Lucide.Search, "Search by name or tag"),
-        (Lucide.FileDown, "Drop a dolly file anywhere to add it")
-    ];
-
     private string _filter = string.Empty;
     private bool _refreshing;
 
