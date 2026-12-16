@@ -1,9 +1,7 @@
-﻿using System;
-using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Windows.Forms;
-using Microsoft.Extensions.Logging;
 using VRCDollyManager.Extensions;
 using VRCDollyManager.Models;
 
@@ -11,175 +9,156 @@ namespace VRCDollyManager.Services;
 
 public interface IKeypressWatcherService
 {
-    event EventHandler? OnKeyPress;
-    void RegisterHotkey(Keys key, uint modifiers, bool save = true);
-    void LoadHotkey(Action callback);
-    void UnregisterHotkey();
-    void Enable();
-    void Disable();
-    bool IsHotkeySet();
-    bool IsEnabled();
-    string GetHotkey();
-    void Dispose();
+    /// <summary>Raised off the UI thread when a hotkey is pressed, whichever window has focus.</summary>
+    event EventHandler<HotkeyTarget>? Pressed;
+
+    /// <summary>Raised when <see cref="Enabled"/> or a hotkey changes.</summary>
+    event EventHandler? Changed;
+
+    bool Enabled { get; set; }
+
+    /// <summary>Ignores hotkeys for now, so that the user can press one to set it.</summary>
+    bool Paused { get; set; }
+
+    /// <summary>File names of the dollies that have a hotkey, oldest first.</summary>
+    IEnumerable<string> Dollies { get; }
+
+    /// <summary>The hotkey as text, or null when there is none.</summary>
+    string? GetHotkey(HotkeyTarget target);
+
+    /// <summary>Sets a hotkey, taking the keys from whatever used them before.</summary>
+    void SetHotkey(HotkeyTarget target, Keys key, uint modifiers);
+
+    void ClearHotkey(HotkeyTarget target);
 }
 
-public class KeypressWatcherService : IKeypressWatcherService
+public class KeypressWatcherService : IKeypressWatcherService, IDisposable
 {
     private const int WH_KEYBOARD_LL = 13;
     private const int WM_KEYDOWN = 0x0100;
     private const int WM_SYSKEYDOWN = 0x0104;
 
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
     private delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);
-    private LowLevelKeyboardProc? _proc;
-    private IntPtr _hook = IntPtr.Zero;
+    private readonly LowLevelKeyboardProc _proc; // Kept so that it isn't collected while Windows holds it
+    private IntPtr _hook;
 
     private readonly ILogger<KeypressWatcherService> _logger;
-    private readonly string _configPath;
+    private readonly string _configPath = DollyManagerFilePaths.GetVDMConfigPath();
+    private readonly HotkeyConfig _config = new();
 
-    private Keys _registeredKey = Keys.None;
-    private uint _registeredModifiers = 0;
-    private bool _enabled = false;  
-
-    public event EventHandler? OnKeyPress;
+    public event EventHandler<HotkeyTarget>? Pressed;
+    public event EventHandler? Changed;
 
     public KeypressWatcherService(ILogger<KeypressWatcherService> logger)
     {
         _logger = logger;
-        _configPath = DollyManagerFilePaths.GetVDMConfigPath();
-        Directory.CreateDirectory(Path.GetDirectoryName(_configPath)!);
+        if (File.Exists(_configPath))
+            _config = JsonSerializer.Deserialize<HotkeyConfig>(File.ReadAllText(_configPath), JsonOptions) ?? _config;
 
         _proc = HookCallback;
         _hook = SetWindowsHookEx(WH_KEYBOARD_LL, _proc, GetModuleHandle(null), 0);
-
         if (_hook == IntPtr.Zero)
             throw new InvalidOperationException("Failed to set keyboard hook: " + Marshal.GetLastWin32Error());
 
-        _logger.LogInformation("KeypressWatcherService initialized and hook active");
-        LoadHotkey(() => { }); // Load config on startup
+        _logger.LogInformation("Keyboard hook active with {Count} hotkeys, Enabled={Enabled}", _config.Bindings.Count, Enabled);
     }
 
-    public void RegisterHotkey(Keys key, uint modifiers, bool save = true)
+    public bool Enabled
     {
-        _registeredKey = key;
-        _registeredModifiers = modifiers;
-
-        _logger.LogInformation($"Registered hotkey {modifiers}+{key}");
-
-        if (save)
+        get => _config.Enabled;
+        set
         {
-            SaveConfig(new HotkeyConfig { Key = key, Modifiers = modifiers, Enabled = _enabled });
+            _config.Enabled = value;
+            Save();
         }
     }
 
-    public void LoadHotkey(Action callback)
+    public bool Paused { get; set; }
+
+    public IEnumerable<string> Dollies => _config.Bindings.Select(b => b.Target.Dolly).OfType<string>();
+
+    public string? GetHotkey(HotkeyTarget target) =>
+        _config.Bindings.Find(b => b.Target == target) is { } binding ? FormatHotkey(binding.Key, binding.Modifiers) : null;
+
+    public void SetHotkey(HotkeyTarget target, Keys key, uint modifiers)
     {
-        if (File.Exists(_configPath))
-        {
-            var json = File.ReadAllText(_configPath);
-            var config = JsonSerializer.Deserialize<HotkeyConfig>(json);
+        _config.Bindings.RemoveAll(b => b.Target != target && b.Key == key && b.Modifiers == modifiers);
 
-            if (config != null)
-            {
-                _registeredKey = config.Key;
-                _registeredModifiers = config.Modifiers;
-                _enabled = config.Enabled; // NEW load enabled state
-                _logger.LogInformation($"Loaded hotkey {config.Modifiers}+{config.Key}, Enabled={_enabled}");
-
-                OnKeyPress += (_, __) => callback();
-            }
-        }
+        // Replaced in place, so that the list keeps its order
+        var binding = new HotkeyBinding(target, key, modifiers);
+        var index = _config.Bindings.FindIndex(b => b.Target == target);
+        if (index < 0) _config.Bindings.Add(binding);
+        else _config.Bindings[index] = binding;
+        Save();
     }
 
-    public void UnregisterHotkey()
+    public void ClearHotkey(HotkeyTarget target)
     {
-        _logger.LogInformation("Unregistering hotkey");
-        _registeredKey = Keys.None;
-        _registeredModifiers = 0;
-        SaveConfig(new HotkeyConfig { Key = Keys.None, Modifiers = 0, Enabled = _enabled });
+        if (_config.Bindings.RemoveAll(b => b.Target == target) > 0) Save();
     }
-
-    public void Enable()
-    {
-        _enabled = true;
-        _logger.LogInformation("Hotkey service enabled");
-        SaveConfig(new HotkeyConfig { Key = _registeredKey, Modifiers = _registeredModifiers, Enabled = _enabled });
-    }
-    
- 
-    public void Disable()
-    {
-        _enabled = false;
-        _logger.LogInformation("Hotkey service disabled");
-        SaveConfig(new HotkeyConfig { Key = _registeredKey, Modifiers = _registeredModifiers, Enabled = _enabled });
-    }
-
-    public bool IsHotkeySet() => _registeredKey != Keys.None;
-    public bool IsEnabled() => _enabled;
 
     public void Dispose()
     {
-        if (_hook != IntPtr.Zero)
-        {
-            UnhookWindowsHookEx(_hook);
-            _hook = IntPtr.Zero;
-        }
+        if (_hook == IntPtr.Zero) return;
+        UnhookWindowsHookEx(_hook);
+        _hook = IntPtr.Zero;
     }
 
-    private void SaveConfig(HotkeyConfig config)
+    private void Save()
     {
-        var json = JsonSerializer.Serialize(config, new JsonSerializerOptions { WriteIndented = true });
-        File.WriteAllText(_configPath, json);
+        Directory.CreateDirectory(Path.GetDirectoryName(_configPath)!);
+        File.WriteAllText(_configPath, JsonSerializer.Serialize(_config, JsonOptions));
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     private IntPtr HookCallback(int nCode, IntPtr wParam, IntPtr lParam)
     {
-        if (_enabled &&
-            nCode >= 0 &&
-            (wParam == (IntPtr)WM_KEYDOWN || wParam == (IntPtr)WM_SYSKEYDOWN))
+        if (nCode >= 0 && Enabled && !Paused && (wParam == WM_KEYDOWN || wParam == WM_SYSKEYDOWN))
         {
-            var data = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
+            var key = (Keys)Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam).vkCode;
+            var binding = _config.Bindings.Find(b => b.Key == key);
 
-            if (IsHotkeyMatch((Keys)data.vkCode))
+            // Windows updates a key's state after this call, so a key that is already down is repeating.
+            if (binding != null && !IsDown(key))
             {
-                _logger.LogInformation("Hotkey pressed");
-                OnKeyPress?.Invoke(this, EventArgs.Empty);
+                var modifiers = GetModifiers();
+                binding = _config.Bindings.Find(b => b.Key == key && b.Modifiers == modifiers);
+                if (binding != null)
+                {
+                    _logger.LogInformation("Hotkey pressed: {Target}", binding.Target);
+                    // Windows drops a hook that takes too long to return.
+                    Task.Run(() => Pressed?.Invoke(this, binding.Target));
+                }
             }
         }
         return CallNextHookEx(_hook, nCode, wParam, lParam);
     }
 
-    private bool IsHotkeyMatch(Keys key)
+    // Control.ModifierKeys falls behind while another window has focus.
+    private static uint GetModifiers()
     {
-        if (_registeredKey == Keys.None) return false;
-
-        bool ctrl = (Control.ModifierKeys & Keys.Control) == Keys.Control;
-        bool alt = (Control.ModifierKeys & Keys.Alt) == Keys.Alt;
-        bool shift = (Control.ModifierKeys & Keys.Shift) == Keys.Shift;
-        bool win = (Control.ModifierKeys & Keys.LWin) == Keys.LWin ||
-                   (Control.ModifierKeys & Keys.RWin) == Keys.RWin;
-
-        if ((_registeredModifiers & 0x0002) != 0 && !ctrl) return false;
-        if ((_registeredModifiers & 0x0001) != 0 && !alt) return false;
-        if ((_registeredModifiers & 0x0004) != 0 && !shift) return false;
-        if ((_registeredModifiers & 0x0008) != 0 && !win) return false;
-
-        return key == _registeredKey;
+        var modifiers = MOD_NONE;
+        if (IsDown(Keys.ControlKey)) modifiers |= MOD_CONTROL;
+        if (IsDown(Keys.Menu)) modifiers |= MOD_ALT;
+        if (IsDown(Keys.ShiftKey)) modifiers |= MOD_SHIFT;
+        if (IsDown(Keys.LWin) || IsDown(Keys.RWin)) modifiers |= MOD_WIN;
+        return modifiers;
     }
-    
+
+    private static bool IsDown(Keys key) => GetAsyncKeyState((int)key) < 0;
+
     public const uint MOD_NONE    = 0x0000;
     public const uint MOD_ALT     = 0x0001;
     public const uint MOD_CONTROL = 0x0002;
     public const uint MOD_SHIFT   = 0x0004;
     public const uint MOD_WIN     = 0x0008;
     
-    public string GetHotkey()
-    {
-        if (_registeredKey == Keys.None)
-            return "Unbound";
-
-        return FormatHotkey(_registeredKey, _registeredModifiers);
-    }
-
     public static string FormatHotkey(Keys key, uint modifiers)
     {
         var parts = new List<string>();
@@ -228,6 +207,9 @@ public class KeypressWatcherService : IKeypressWatcherService
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int vKey);
 
     private const uint MAPVK_VK_TO_CHAR = 2;
 

@@ -1,0 +1,113 @@
+@using VRCDollyManager.Models
+@using VRCDollyManager.Services
+@inject IKeypressWatcherService Hotkeys
+@implements IDisposable
+
+<div class="group">
+    <div class="rows">
+        <div class="item">
+            <span>Global hotkeys</span>
+            <SettingsToggleSwitch Value="@Hotkeys.Enabled" ValueChanged="enabled => Hotkeys.Enabled = enabled"/>
+        </div>
+    </div>
+</div>
+<div class="columns">
+    @foreach (var (title, icon, actions) in Groups)
+    {
+        <div class="group @OffClass">
+            <h3>
+                <Blazicon Svg="@icon"/>
+                @title
+            </h3>
+            <div class="rows">
+                @foreach (var (action, label) in actions)
+                {
+                    <div class="item">
+                        <span>@label</span>
+                        <KeyBinding Target="new HotkeyTarget(action)"/>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+<div class="group @OffClass">
+    <h3>
+        <Blazicon Svg="Lucide.Route"/>
+        Dollies
+        <button @ref="_addButton" @onclick="() => _addMenu.OpenByAsync(_addButton)">
+            <Blazicon Svg="Lucide.Plus"/>
+            Add
+        </button>
+    </h3>
+    <div class="rows">
+        @foreach (var name in BoundDollies)
+        {
+            <div class="item" @key="name">
+                <span title="@GetDisplayName(name)">@GetDisplayName(name)</span>
+                <KeyBinding Target="new HotkeyTarget(HotkeyAction.PlayDolly, name)" Listening="name == _added" OnDone="() => _added = null"/>
+            </div>
+        }
+    </div>
+</div>
+
+<Menu @ref="_addMenu">
+    @foreach (var dolly in Dollies.Where(d => !Hotkeys.Dollies.Contains(d.Name)))
+    {
+        <button @onclick="() => Add(dolly)">
+            <span>@dolly.GetDisplayName()</span>
+        </button>
+    }
+</Menu>
+
+@code {
+    private static readonly (string Title, SvgIcon Icon, (HotkeyAction Action, string Label)[] Actions)[] Groups =
+    {
+        ("Playback", Lucide.Play, new[]
+        {
+            (HotkeyAction.Play, "Play"),
+            (HotkeyAction.Stop, "Stop"),
+            (HotkeyAction.Load, "Load"),
+            (HotkeyAction.Relative, "Relative"),
+            (HotkeyAction.MoreDelay, "More delay"),
+            (HotkeyAction.LessDelay, "Less delay")
+        }),
+        ("Director", Lucide.Clapperboard, new[]
+        {
+            (HotkeyAction.PlayChain, "Play chain"),
+            (HotkeyAction.Previous, "Previous"),
+            (HotkeyAction.Next, "Next"),
+            (HotkeyAction.Shuffle, "Shuffle"),
+            (HotkeyAction.Loop, "Loop"),
+            (HotkeyAction.LookAtMe, "Look at me")
+        })
+    };
+
+    private Menu _addMenu = null!;
+    private ElementReference _addButton;
+
+    // The dolly that is waiting for its key. It has no row of its own until it gets one.
+    private string? _added;
+
+    [Parameter] public List<Dolly> Dollies { get; set; } = new();
+
+    private string OffClass => Hotkeys.Enabled ? "" : "off";
+
+    private IEnumerable<string> BoundDollies =>
+        _added == null ? Hotkeys.Dollies : Hotkeys.Dollies.Append(_added).Distinct();
+
+    protected override void OnInitialized() => Hotkeys.Changed += OnHotkeysChanged;
+
+    public void Add(Dolly dolly)
+    {
+        _added = dolly.Name;
+        StateHasChanged();
+    }
+
+    private string GetDisplayName(string name) =>
+        Dollies.Find(d => d.Name == name)?.GetDisplayName() ?? Path.GetFileNameWithoutExtension(name);
+
+    private void OnHotkeysChanged(object? sender, EventArgs e) => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Hotkeys.Changed -= OnHotkeysChanged;
+}

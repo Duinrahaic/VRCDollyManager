@@ -1,0 +1,79 @@
+@using VRCDollyManager.Components.Settings
+@using VRCDollyManager.Models
+@using VRCDollyManager.Services
+@inject DollyFileWatcherService DollyService
+@inject IJSRuntime JS
+
+<dialog class="settings" aria-label="Settings" @ref="_dialog">
+    <div class="settings-window">
+        <header>
+            <Blazicon Svg="Lucide.Cog"/>
+            <h2>Settings</h2>
+            <form method="dialog">
+                <button class="ghost icon" title="Close" aria-label="Close">
+                    <Blazicon Svg="Lucide.X"/>
+                </button>
+            </form>
+        </header>
+        <div class="settings-body">
+            <nav>
+                @foreach (var (page, icon, label) in Pages)
+                {
+                    <button class="ghost @(page == _page ? "on" : "")" aria-current="@(page == _page ? "page" : null)" @onclick="() => _page = page">
+                        <Blazicon Svg="@icon"/>
+                        @label
+                    </button>
+                }
+                <div class="version">
+                    <span>Version</span>
+                    <span>@DollyService.GetVersion()</span>
+                </div>
+            </nav>
+            <div class="settings-page" @key="_page">
+                @switch (_page)
+                {
+                    case SettingsPage.General:
+                        <General/>
+                        break;
+                    case SettingsPage.KeyBindings:
+                        <KeyBindings @ref="_keyBindings" Dollies="Dollies"/>
+                        break;
+                    case SettingsPage.About:
+                        <About/>
+                        break;
+                }
+            </div>
+        </div>
+    </div>
+</dialog>
+
+@code {
+    private static readonly (SettingsPage Page, SvgIcon Icon, string Label)[] Pages =
+    {
+        (SettingsPage.General, Lucide.SlidersHorizontal, "General"),
+        (SettingsPage.KeyBindings, Lucide.Keyboard, "Key bindings"),
+        (SettingsPage.About, Lucide.Rabbit, "About")
+    };
+
+    private ElementReference _dialog;
+    private KeyBindings? _keyBindings;
+    private SettingsPage _page = SettingsPage.General;
+
+    [Parameter] public List<Dolly> Dollies { get; set; } = new();
+
+    public ValueTask OpenAsync() => JS.InvokeVoidAsync("Overlays.openDialog", _dialog);
+
+    public ValueTask OpenAsync(SettingsPage page)
+    {
+        _page = page;
+        StateHasChanged();
+        return OpenAsync();
+    }
+
+    /// <summary>Opens Key bindings, ready for a key for this dolly.</summary>
+    public async Task OpenAsync(Dolly dolly)
+    {
+        await OpenAsync(SettingsPage.KeyBindings);
+        _keyBindings?.Add(dolly);
+    }
+}

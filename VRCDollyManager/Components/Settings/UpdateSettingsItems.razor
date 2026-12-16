@@ -1,0 +1,61 @@
+@using VRCDollyManager.Models
+@using VRCDollyManager.Services
+@inject UpdateService Updates
+@implements IDisposable
+
+@if (UpdateService.IsInstalled)
+{
+    <div class="rows">
+        <div class="item">
+            <span role="status">@StatusText</span>
+            @if (Updates.Status is UpdateStatus.Available or UpdateStatus.Ready)
+            {
+                <button class="primary" @onclick="Updates.InstallAsync">
+                    <Blazicon Svg="Lucide.CircleArrowUp"/>
+                    @(Updates.IsChannelSwitch ? "Restart to switch" : "Restart to update")
+                </button>
+            }
+            else
+            {
+                <button @onclick="Updates.CheckAsync" disabled="@(Updates.Status is UpdateStatus.Checking or UpdateStatus.Downloading)">
+                    <Blazicon Svg="Lucide.RefreshCw"/>
+                    Check now
+                </button>
+            }
+        </div>
+        <div class="item">
+            <span>Automatic updates</span>
+            <SettingsToggleSwitch Value="@Updates.AutoUpdate" ValueChanged="Updates.SetAutoUpdateAsync"/>
+        </div>
+        <div class="item">
+            <span>Channel</span>
+            <div class="segmented" role="group" aria-label="Channel">
+                @foreach (var channel in Enum.GetValues<UpdateChannel>())
+                {
+                    var selected = Updates.Channel == channel;
+                    <button class="@(selected ? "primary" : "ghost")" aria-pressed="@(selected ? "true" : "false")"
+                            @onclick="() => Updates.SetChannelAsync(channel)">@channel</button>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private string StatusText => Updates.Status switch
+    {
+        UpdateStatus.Checking => "Checking…",
+        UpdateStatus.Available => $"{Updates.NewVersion} available",
+        UpdateStatus.Downloading => $"Downloading {Updates.NewVersion} · {Updates.DownloadProgress}%",
+        UpdateStatus.Ready => $"{Updates.NewVersion} ready",
+        UpdateStatus.Failed when Updates.NewVersion is null => "Couldn't check for updates",
+        UpdateStatus.Failed => $"Couldn't update to {Updates.NewVersion}",
+        _ => "Up to date"
+    };
+
+    protected override void OnInitialized() => Updates.Changed += HandleChanged;
+
+    private void HandleChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Updates.Changed -= HandleChanged;
+}

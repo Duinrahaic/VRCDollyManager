@@ -1,13 +1,9 @@
-﻿@import "variables";
+@import "variables";
 
-// Floats above the bottom bar so that long messages fit.
+// Floats above the playback bar so that long messages fit.
 .notification
 {
-  position: absolute;
-  left: $gap;
-  bottom: calc(#{$bar-height} + #{$gap} * 2);
-  max-width: calc(100% - #{$gap} * 2);
-  z-index: 10;
+  max-width: 100%;
 
   .message
   {
@@ -15,33 +11,26 @@
     align-items: center;
     gap: $gap;
     padding: 0.5rem 0.75rem;
-    border-radius: 8px;
-    font-size: $text;
-    background: $control;
-    color: $on-surface;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
     overflow-wrap: anywhere;
+    background: $control;
+    border-radius: 0.75rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
 
-    svg
-    {
-      flex-shrink: 0;
-      width: $icon;
-      height: $icon;
-    }
+    @include icon-size($icon);
 
     &.error
     {
-      @include error;
+      background: $danger;
     }
 
     &.success
     {
-      @include success;
+      background: $success;
     }
 
     &.info
     {
-      @include info;
+      background: $info;
     }
   }
 }

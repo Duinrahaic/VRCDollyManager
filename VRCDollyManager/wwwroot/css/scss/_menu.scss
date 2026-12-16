@@ -1,0 +1,54 @@
+@import "variables";
+
+.menu
+{
+  position: fixed;
+  min-width: 9rem;
+  max-width: 18rem;
+  max-height: 60vh;
+  margin: 0;
+  padding: 0.25rem;
+  overflow-y: auto;
+  font-size: $text;
+  color: $on-surface;
+  background: lighten($surface, 5%);
+  border: none;
+  border-radius: 0.75rem;
+  box-shadow: 0 0.5rem 2rem rgba(0, 0, 0, 0.6);
+
+  &:popover-open
+  {
+    display: flex;
+    flex-direction: column;
+  }
+
+  button
+  {
+    justify-content: start;
+    gap: 0.5rem;
+    font-weight: 500;
+
+    &:not(.danger)
+    {
+      background: transparent;
+
+      &:hover:enabled
+      {
+        background: $control-hover;
+      }
+    }
+
+    span
+    {
+      @include ellipsis;
+    }
+  }
+
+  hr
+  {
+    width: calc(100% - 0.75rem);
+    margin: 0.25rem auto;
+    border: none;
+    border-top: 1px solid $control-hover;
+  }
+}

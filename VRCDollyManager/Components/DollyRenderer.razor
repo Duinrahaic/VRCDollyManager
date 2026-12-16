@@ -1,110 +1,69 @@
-﻿@using System.Text.Json
-@using System.Text.Json.Serialization
-@using HarfBuzzSharp
+@using System.Text.Json
 @using VRCDollyManager.Extensions
 @using VRCDollyManager.Models
-@inject  IJSRuntime JS
-<div class="dolly-details-container">
-    <div class="dolly-renderer-container">
-        <canvas id="preview"></canvas>
-    </div>
+@inject IJSRuntime JS
+@inject ILogger<DollyRenderer> Logger
 
+<canvas id="preview"></canvas>
+@* The part of the window that no panel covers. threeInterop.js centres the path in it. *@
+<div class="preview-view" id="previewView">
+    @if (_pathCount > 1)
+    {
+        <div class="path-legend">
+            @for (var path = 1; path <= _pathCount; path++)
+            {
+                <span class="path-@path">@path</span>
+            }
+        </div>
+    }
 </div>
-@if (_pathClasses.Count > 0)
-{
-    <div class="dolly-renderer-path-details">
-        @foreach(var pathClass in _pathClasses)
-        {
-            <div class="dolly-renderer-path-indicator">
-                <label>@GetIndex(pathClass)</label>
-                <div class="path-indicator @(@pathClass)">  </div>
-            </div>
-        }
-    </div>
-}
-
 
 @code {
-    List<string> _pathClasses = new List<string>();
-    
+    private const int MaxPaths = 4;
+
+    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
+    private Task _initialized = Task.CompletedTask;
+    private Dolly? _dolly;
+    private string _path = string.Empty;
+    private int _pathCount;
+
+    [Parameter] public Dolly? Dolly { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        // Reads the file only when the dolly was picked or fetched again
+        if (ReferenceEquals(Dolly, _dolly)) return;
+        _dolly = Dolly;
+
+        var keyFrames = ReadKeyFrames();
+        var path = keyFrames.Count < 2 ? string.Empty : JsonSerializer.Serialize(keyFrames, JsonOptions);
+        if (path == _path) return;
+        _path = path;
+        _pathCount = path.Length == 0 ? 0 : Math.Min(keyFrames.DistinctBy(x => x.PathIndex).Count(), MaxPaths);
+
+        await _initialized;
+        if (path.Length == 0) await JS.InvokeVoidAsync("ThreeInterop.clearScene");
+        else await JS.InvokeVoidAsync("ThreeInterop.renderPaths", path);
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
-        {
-            try
-            {
-                await JS.InvokeVoidAsync("ThreeInterop.initScene");
+        if (!firstRender) return;
+        _initialized = JS.InvokeVoidAsync("ThreeInterop.initScene").AsTask();
+        await _initialized;
+    }
 
-            }
-            catch(Exception ex)
-            {
-                await JS.InvokeVoidAsync("console.error", ex.Message);
-            }
+    private List<CameraKeyFrame> ReadKeyFrames()
+    {
+        try
+        {
+            return Dolly?.GetCameraKeyFrames() ?? new List<CameraKeyFrame>();
+        }
+        catch (Exception ex) when (ex is JsonException or IOException)
+        {
+            Logger.LogError(ex, "Could not read {Dolly}", Dolly?.Name);
+            return new List<CameraKeyFrame>();
         }
     }
-    
-    public async Task LoadDollyPath(Dolly dolly)
-    {
-        var keyframes = dolly.GetCameraKeyFrames() ?? new List<CameraKeyFrame>();
-        _pathClasses = GetPathClasses((uint)keyframes.DistinctBy(x => x.PathIndex).Count());
-        StateHasChanged();
-
-        if (keyframes.Count < 2)
-        {
-            await ClearScene();
-            return;
-        }
-
-        var options = new JsonSerializerOptions
-        {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase, // Change to CamelCase for JS compatibility
-            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
-        };
-
-        var json = JsonSerializer.Serialize(keyframes, options);
-
-        await JS.InvokeVoidAsync("ThreeInterop.renderPaths", json);
-    }
-
-    private List<string> GetPathClasses(uint pathCount = 0)
-    {
-        List<string> pathClasses = new List<string>();
-        if(pathCount == 0 || pathCount == 1)
-            return pathClasses;
-
-        pathClasses.Add("path-one");
-        pathClasses.Add("path-two");
-
-        if (pathCount >= 3)
-        {
-            pathClasses.Add("path-three");
-        }
-        if (pathCount >= 4)
-        {
-            pathClasses.Add("path-four");  
-        }
-
-        return pathClasses;
-    }
-    
-    public int GetIndex(string pathClass)
-    {
-        return pathClass switch
-        {
-            "path-one" => 1,
-            "path-two" => 2,
-            "path-three" => 3,
-            "path-four" => 4,
-            _ => -1
-        };
-    }
-
-    public async Task ClearScene()
-    {
-        _pathClasses.Clear();
-        StateHasChanged();
-        await JS.InvokeVoidAsync("ThreeInterop.clearScene");
-    }
-
 }

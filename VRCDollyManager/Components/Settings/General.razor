@@ -1,0 +1,75 @@
+@using VRCDollyManager.Extensions
+@using VRCDollyManager.Services.Logger
+@using VRCDollyManager.Services.OSC
+@using VRCDollyManager.Services.SteamVR
+@inject IOscService Osc
+@inject ISteamVrService Vr
+@implements IDisposable
+
+<div class="group">
+    <div class="rows">
+        <div class="item">
+            <span>VRChat</span>
+            @if (Osc.IsConnected && Osc.ListeningPort is { } port)
+            {
+                <span class="muted">Port @port</span>
+            }
+            <ConnectionStatus Connected="Osc.IsConnected"/>
+        </div>
+        <div class="item">
+            <span>SteamVR</span>
+            <ConnectionStatus Connected="Vr.IsConnected"/>
+        </div>
+        @if (Vr.IsConnected)
+        {
+            <div class="item">
+                <span>Start with SteamVR</span>
+                <SettingsToggleSwitch Label="@_error" Value="@Vr.AutoLaunch" ValueChanged="SetAutoLaunchAsync"/>
+            </div>
+        }
+    </div>
+    <UpdateSettingsItems/>
+    <div class="rows">
+        <div class="item">
+            <span>Folders</span>
+            <button @onclick="DollyExtensions.OpenDollyFolder">
+                <Blazicon Svg="Lucide.Folder"/>
+                Data
+            </button>
+            <button @onclick="AppLog.OpenFolder">
+                <Blazicon Svg="Lucide.Folder"/>
+                Logs
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string _error = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        Osc.OnConnectionStateChanged += OnOscConnectionChanged;
+        Vr.Changed += OnVrChanged;
+    }
+
+    private async Task SetAutoLaunchAsync(bool enabled)
+    {
+        var succeeded = await Task.Run(() => Vr.TrySetAutoLaunch(enabled));
+        _error = succeeded ? string.Empty : enabled ? "Couldn't turn on" : "Couldn't turn off";
+    }
+
+    private void OnOscConnectionChanged(object? sender, OSCServiceConnectionEvent e) => InvokeAsync(StateHasChanged);
+
+    private void OnVrChanged() => InvokeAsync(() =>
+    {
+        _error = string.Empty;
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        Osc.OnConnectionStateChanged -= OnOscConnectionChanged;
+        Vr.Changed -= OnVrChanged;
+    }
+}

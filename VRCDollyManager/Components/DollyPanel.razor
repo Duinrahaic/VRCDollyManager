@@ -1,0 +1,263 @@
+@using System.Text.Json
+@using System.Text.Json.Serialization
+@using VRCDollyManager.Extensions
+@using VRCDollyManager.Models
+@using VRCDollyManager.Services
+@using VRCDollyManager.Services.OSC
+@inject IOscService Osc
+@inject DollyPlayerService Player
+@inject DollyFileWatcherService DollyService
+@inject IKeypressWatcherService Hotkeys
+@inject ILogger<DollyPanel> Logger
+@implements IDisposable
+
+<div class="bar">
+    <div class="search">
+        <Blazicon Svg="Lucide.Search"/>
+        <input placeholder="Search @Dollies.Count dollies" aria-label="Search" @bind="_filter" @bind:event="oninput"/>
+    </div>
+    <button class="ghost icon @(_refreshing ? "refreshing" : "")" title="Refresh" aria-label="Refresh" @onclick="Refresh">
+        <Blazicon Svg="Lucide.RefreshCw"/>
+    </button>
+</div>
+<ul class="list">
+    <Virtualize Items="FilteredDollies" ItemSize="32" SpacerElement="li">
+        <ItemContent Context="dolly">
+            <li @key="dolly.Name" class="row @(dolly == SelectedDolly ? "selected" : "")"
+                @oncontextmenu="e => OpenRowMenu(dolly, e)" @oncontextmenu:preventDefault>
+                <button class="name" title="@dolly.GetDisplayName()" @onclick="() => Select(dolly)">@dolly.GetDisplayName()</button>
+                @if (Hotkeys.Enabled && Hotkeys.GetHotkey(new HotkeyTarget(HotkeyAction.PlayDolly, dolly.Name)) is { } hotkey)
+                {
+                    <kbd>@hotkey</kbd>
+                }
+                @if (dolly.Name == Player.LoadedName)
+                {
+                    <span class="loaded" role="img" title="Loaded" aria-label="Loaded">
+                        <Blazicon Svg="Lucide.MonitorDown"/>
+                    </span>
+                }
+            </li>
+        </ItemContent>
+        <EmptyContent>
+            <li class="empty">@(_filter.Length == 0 ? "Drop a dolly file here" : "No matches")</li>
+        </EmptyContent>
+    </Virtualize>
+</ul>
+@if (SelectedDolly is { } selected)
+{
+    <div class="footer">
+        @if (_renaming)
+        {
+            <div class="bar">
+                <input @ref="_nameInput" aria-label="Name" autocomplete="off" @bind="_newName" @bind:event="oninput" @onkeydown="HandleNameKey" @onblur="SaveName"/>
+            </div>
+        }
+        <TagEditor Dolly="selected"/>
+        <div class="bar">
+            <button disabled="@(!Osc.IsConnected)" @onclick="() => OnLoad.InvokeAsync(selected)">
+                <Blazicon Svg="Lucide.MonitorDown"/>
+                Load
+            </button>
+            <button @onclick="() => OnQueue.InvokeAsync(selected)">
+                <Blazicon Svg="Lucide.ListPlus"/>
+                Queue
+            </button>
+            <span class="spacer"></span>
+            <button class="ghost icon" title="More" aria-label="More" @ref="_moreButton" @onclick="OpenMoreMenu">
+                <Blazicon Svg="Lucide.Ellipsis"/>
+            </button>
+        </div>
+    </div>
+}
+
+<Menu @ref="_menu">
+    @if (SelectedDolly is { } dolly)
+    {
+        @if (_rowMenu)
+        {
+            <button disabled="@(!Osc.IsConnected)" @onclick="() => OnLoad.InvokeAsync(dolly)">
+                <Blazicon Svg="Lucide.MonitorDown"/>
+                Load
+            </button>
+            <button @onclick="() => OnQueue.InvokeAsync(dolly)">
+                <Blazicon Svg="Lucide.ListPlus"/>
+                Queue
+            </button>
+            <hr/>
+        }
+        <button @onclick="Rename">
+            <Blazicon Svg="Lucide.Pencil"/>
+            Rename
+        </button>
+        <button @onclick="() => OnSetHotkey.InvokeAsync(dolly)">
+            <Blazicon Svg="Lucide.Keyboard"/>
+            Set hotkey
+        </button>
+        <button data-keep-open @onclick="Copy" @onmouseleave="() => _copyLabel = CopyLabel">
+            <Blazicon Svg="Lucide.Clipboard"/>
+            @_copyLabel
+        </button>
+        <button class="@(_confirmDelete ? "danger" : "")" data-keep-open="@(!_confirmDelete)" @onclick="Delete">
+            <Blazicon Svg="Lucide.Trash"/>
+            @(_confirmDelete ? "Confirm" : "Delete")
+        </button>
+    }
+</Menu>
+
+@code
+{
+    private const string CopyLabel = "Copy";
+
+    private static readonly JsonSerializerOptions CopyOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
+
+    private Menu _menu = null!;
+    private ElementReference _moreButton;
+    private ElementReference _nameInput;
+    private string _filter = string.Empty;
+    private string _newName = string.Empty;
+    private string _copyLabel = CopyLabel;
+    private bool _refreshing;
+    private bool _rowMenu;
+    private bool _renaming;
+    private bool _focusName;
+    private bool _confirmDelete;
+    private CancellationTokenSource? _confirmTimeout;
+
+    [Parameter] public List<Dolly> Dollies { get; set; } = new();
+    [Parameter] public Dolly? SelectedDolly { get; set; }
+    [Parameter] public EventCallback<Dolly?> SelectedDollyChanged { get; set; }
+    [Parameter] public EventCallback<Dolly> OnLoad { get; set; }
+    [Parameter] public EventCallback<Dolly> OnQueue { get; set; }
+    [Parameter] public EventCallback<Dolly> OnSetHotkey { get; set; }
+    [Parameter] public EventCallback OnRefresh { get; set; }
+
+    private List<Dolly> FilteredDollies => string.IsNullOrWhiteSpace(_filter)
+        ? Dollies
+        : Dollies.Where(dolly => dolly.Tags.Append(dolly.Name).Append(dolly.Alias)
+            .Any(text => text.Contains(_filter, StringComparison.OrdinalIgnoreCase))).ToList();
+
+    protected override void OnInitialized() => Hotkeys.Changed += OnHotkeysChanged;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusName) return;
+        _focusName = false;
+        await _nameInput.FocusAsync();
+    }
+
+    private async Task Refresh()
+    {
+        _refreshing = true;
+        await Task.Delay(1000);
+        await OnRefresh.InvokeAsync();
+        _refreshing = false;
+    }
+
+    private Task Select(Dolly dolly) => SetSelectedAsync(dolly == SelectedDolly ? null : dolly);
+
+    private Task SetSelectedAsync(Dolly? dolly)
+    {
+        DisarmDelete();
+        _renaming = false;
+        return SelectedDollyChanged.InvokeAsync(dolly);
+    }
+
+    private async Task OpenRowMenu(Dolly dolly, MouseEventArgs e)
+    {
+        _rowMenu = true;
+        if (dolly != SelectedDolly) await SetSelectedAsync(dolly);
+        StateHasChanged(); // The menu is measured when it opens
+        await _menu.OpenAtAsync(e.ClientX, e.ClientY);
+    }
+
+    private async Task OpenMoreMenu()
+    {
+        _rowMenu = false;
+        StateHasChanged(); // The menu is measured when it opens
+        await _menu.OpenByAsync(_moreButton);
+    }
+
+    private void Rename()
+    {
+        _newName = SelectedDolly!.GetDisplayName();
+        _renaming = _focusName = true;
+    }
+
+    private async Task HandleNameKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await SaveName();
+        if (e.Key == "Escape") _renaming = false;
+    }
+
+    // Clearing the name goes back to the file's own.
+    private async Task SaveName()
+    {
+        if (!_renaming || SelectedDolly is not { } dolly) return;
+        _renaming = false;
+        var name = _newName.Trim();
+        dolly.Alias = name == Path.GetFileNameWithoutExtension(dolly.Name) ? string.Empty : name;
+        await DollyService.UpdateDollyAsync(dolly);
+    }
+
+    private async Task Delete()
+    {
+        if (!_confirmDelete)
+        {
+            _confirmDelete = true;
+            _confirmTimeout = new CancellationTokenSource();
+            _ = DisarmDeleteAsync(_confirmTimeout.Token);
+            return;
+        }
+
+        var name = SelectedDolly!.Name;
+        await SetSelectedAsync(null);
+        await DollyService.DeleteDollyAsync(name);
+    }
+
+    private void DisarmDelete()
+    {
+        _confirmTimeout?.Cancel();
+        _confirmDelete = false;
+    }
+
+    private async Task DisarmDeleteAsync(CancellationToken token)
+    {
+        try { await Task.Delay(TimeSpan.FromSeconds(5), token); }
+        catch (OperationCanceledException) { return; }
+        await InvokeAsync(() =>
+        {
+            if (token.IsCancellationRequested) return;
+            _confirmDelete = false;
+            StateHasChanged();
+        });
+    }
+
+    private void Copy()
+    {
+        try
+        {
+            var copy = SelectedDolly!.Clone();
+            copy.KeyFrames = copy.GetCameraKeyFrames() ?? new List<CameraKeyFrame>();
+            BrowserHelper.CopyToClipboard("VRCDolly.json", JsonSerializer.Serialize(copy, CopyOptions));
+            _copyLabel = "Copied";
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to copy {Name}", SelectedDolly?.Name);
+            _copyLabel = "Copy failed";
+        }
+    }
+
+    private void OnHotkeysChanged(object? sender, EventArgs e) => InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        _confirmTimeout?.Cancel();
+        Hotkeys.Changed -= OnHotkeysChanged;
+    }
+}

@@ -1,56 +1,115 @@
-﻿using System.Windows.Forms;
 using Blazicons;
 using Microsoft.AspNetCore.Components;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.AspNetCore.Components.Web.Virtualization;
 using VRCDollyManager.Components;
-using VRCDollyManager.Extensions;
 using VRCDollyManager.Models;
 using VRCDollyManager.Services;
 using VRCDollyManager.Services.OSC;
 
 namespace VRCDollyManager.Pages;
 
-public partial class Index : IDisposable
+public partial class Index : ComponentBase, IDisposable
 {
     private List<Dolly> _dollies = new();
-    private Dolly? _selectedDolly = null;
-    private bool _onRefresh = false;
-    private string _filter = "";
-    private DollyRenderer? Renderer { get; set; }
-    private DollyTable? Table { get; set; }
-    private DollySideContainer? SidePanel { get; set; }
+    private string? _selectedName;
+    private SidePanel? _panel = SidePanel.Dollies;
+    private int _chainCount;
+    private bool _delayIncPressed;
+    private bool _delayDecPressed;
 
-    private int Delay
-    {
-        get => Player.Delay;
-        set => Player.Delay = value;
-    }
-    
+    private DirectorPanel Director { get; set; } = null!;
+    private SettingsModal Settings { get; set; } = null!;
+
+    private Dolly? SelectedDolly => FindDolly(_selectedName);
+
+    private string ConnectionLabel => OSC.IsConnected ? "VRChat is connected" : "VRChat isn't connected";
+
+    private string? NowLoaded => OSC.IsConnected ? FindDolly(Player.LoadedName)?.GetDisplayName() : ConnectionLabel;
+
     protected override async Task OnInitializedAsync()
     {
         _dollies = await DollyService.GetAllDolliesAsync();
         DollyService.DollyChanged += OnDollyChanged;
-        
         OSC.OnOscMessageReceived += OnOscMessageReceived;
         OSC.OnConnectionStateChanged += OnConnectionStateChanged;
-        KeypressService.OnKeyPress += OnKeyPress;
+        Hotkeys.Pressed += OnHotkeyPressed;
         Player.StateChanged += OnPlayerStateChanged;
     }
+
+    private Dolly? FindDolly(string? name) => _dollies.FirstOrDefault(d => d.Name == name);
+
+    private void TogglePanel(SidePanel panel) => _panel = _panel == panel ? null : panel;
+
+    private string IsOpen(SidePanel panel) => _panel == panel ? "true" : "false";
+
+    private string GetPanelClass(SidePanel panel) => _panel == panel ? "on" : "";
 
     private void OnPlayerStateChanged(object? sender, EventArgs e) => InvokeAsync(StateHasChanged);
 
     private void OnConnectionStateChanged(object? sender, OSCServiceConnectionEvent e) => InvokeAsync(StateHasChanged);
 
-    private void OnKeyPress(object sender, object e)
+    private void OnHotkeyPressed(object? sender, HotkeyTarget target) => InvokeAsync(async () =>
     {
-        Play();
+        await RunHotkeyAsync(target);
+        StateHasChanged();
+    });
+
+    private async Task RunHotkeyAsync(HotkeyTarget target)
+    {
+        switch (target.Action)
+        {
+            case HotkeyAction.Relative:
+                Player.Relative = !Player.Relative;
+                return;
+            case HotkeyAction.MoreDelay:
+                Player.Delay++;
+                return;
+            case HotkeyAction.LessDelay:
+                Player.Delay--;
+                return;
+            case HotkeyAction.Shuffle:
+                ChainPlayer.ToggleShuffle();
+                return;
+            case HotkeyAction.Loop:
+                ChainPlayer.CycleLoop();
+                return;
+            case HotkeyAction.LookAtMe:
+                await Director.ToggleLookAtMe();
+                return;
+        }
+
         if (!OSC.IsConnected)
-            Notifications.ShowNotification("VRChat isn't connected", Blazicons.Lucide.CircleAlert, NotificationType.Error);
+        {
+            Notifications.ShowNotification("VRChat isn't connected", Lucide.CircleAlert, NotificationType.Error);
+            return;
+        }
+
+        switch (target.Action)
+        {
+            case HotkeyAction.Play:
+                Player.Play();
+                break;
+            case HotkeyAction.Stop:
+                Stop();
+                break;
+            case HotkeyAction.Load when SelectedDolly is { } dolly:
+                await LoadDolly(dolly);
+                break;
+            case HotkeyAction.PlayChain:
+                await Director.TogglePlayAsync();
+                break;
+            case HotkeyAction.Previous:
+                ChainPlayer.Previous();
+                break;
+            case HotkeyAction.Next:
+                ChainPlayer.Next();
+                break;
+            case HotkeyAction.PlayDolly when FindDolly(target.Dolly) is { } dolly:
+                await ChainPlayer.StopAsync();
+                await Player.LoadAndPlayAsync(dolly);
+                break;
+        }
     }
 
-    private bool _delayIncPressed = false;
-    private bool _delayDecPressed = false;
     private void OnOscMessageReceived(object? sender, OscSubscriptionEvent e)
     {
         if (e.Message.Address.Contains("VDM"))
@@ -60,7 +119,7 @@ public partial class Index : IDisposable
                 if (e.Message.Arguments[0] is bool value)
                 {
                     if (value && !_delayIncPressed)
-                        IncrementDelay();
+                        Player.Delay++;
 
                     _delayIncPressed = value;
                 }
@@ -70,24 +129,21 @@ public partial class Index : IDisposable
                 if (e.Message.Arguments[0] is bool value)
                 {
                     if (value && !_delayDecPressed)
-                        DecrementDelay();
+                        Player.Delay--;
 
                     _delayDecPressed = value;
                 }
             }
             else if (e.Message.Address.Contains("VDM_Play"))
             {
-                Play();
+                Player.Play();
             }
             else if (e.Message.Address.Contains("VDM_Stop"))
             {
                 Stop();
             }
-            InvokeAsync(StateHasChanged);
         }
     }
-
-    private void Play() => Player.Play();
 
     private void Stop()
     {
@@ -95,93 +151,29 @@ public partial class Index : IDisposable
         Player.Stop();
     }
 
-    private void IncrementDelay() => Delay++;
-    private void DecrementDelay() => Delay--;
+    private Task LoadDolly(Dolly dolly) => Player.ImportAsync(dolly);
 
-    private Task OnFilterUpdate(string filter)
-    {
-        _filter = filter;
-        return Task.CompletedTask;
-    }
-
-    private async Task RefreshButton()
-    {
-        _onRefresh = true;
-        await Task.Delay(1000);
-        Refresh();
-        await InvokeAsync(StateHasChanged);
-        _onRefresh = false;
-    }
-
-    private async void Refresh()
+    private async Task RefreshAsync()
     {
         await DollyService.SyncFileSystemWithDatabaseAsync();
         _dollies = await DollyService.GetAllDolliesAsync();
-        if (Table != null)
-        {
-            await Table.RefreshTable();
-        }
-        await InvokeAsync(StateHasChanged);
     }
 
-    private async void OnSelect(Dolly? dolly)
+    private void OnDollyChanged(object? sender, DollyChangedEventArgs e) => InvokeAsync(async () =>
     {
-        if (dolly == null)
-        {
-            _selectedDolly = null;
-        }
-        else
-        {
-            _selectedDolly = await DollyService.GetDollyByNameAsync(dolly.Name);
-        }
-    }
+        if (e.ChangeType == DollyChangeType.Deleted)
+            Hotkeys.ClearHotkey(new HotkeyTarget(HotkeyAction.PlayDolly, e.FileName));
 
-    private void OnDollyChanged(object? sender, DollyChangedEventArgs e)
-    {
-        Refresh();
-    }
- 
-    private async Task LoadDolly()
-    {
-        if (_selectedDolly == null) return;
-        await Player.ImportAsync(_selectedDolly);
-    }
+        await RefreshAsync();
+        StateHasChanged();
+    });
 
-    private void OnAddToDirector(Dolly? dolly)
-    {
-        if (dolly == null) return;
-        SidePanel?.QueueDolly(dolly);
-    }
-
-    
     public void Dispose()
     {
-        Dispose(true);
-        GC.SuppressFinalize(this);
-    }
-
-
-    private void ReleaseUnmanagedResources()
-    {
-        _dollies.Clear();
-    }
-    
-
-    protected virtual void Dispose(bool disposing)
-    {
-        ReleaseUnmanagedResources();
-        if (disposing)
-        {
-            KeypressService.OnKeyPress -= OnKeyPress;
-            Player.StateChanged -= OnPlayerStateChanged;
-            DollyService.DollyChanged -= OnDollyChanged;
-            OSC.OnOscMessageReceived -= OnOscMessageReceived;
-            OSC.OnConnectionStateChanged -= OnConnectionStateChanged;
-        }
-    }
-
-    ~Index()
-    {
-        Dispose(false);
+        Hotkeys.Pressed -= OnHotkeyPressed;
+        Player.StateChanged -= OnPlayerStateChanged;
+        DollyService.DollyChanged -= OnDollyChanged;
+        OSC.OnOscMessageReceived -= OnOscMessageReceived;
+        OSC.OnConnectionStateChanged -= OnConnectionStateChanged;
     }
 }

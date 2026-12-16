@@ -1,0 +1,107 @@
+@using System.Windows.Forms
+@using VRCDollyManager.Models
+@using VRCDollyManager.Services
+@inject IKeypressWatcherService Hotkeys
+@implements IDisposable
+
+<div class="key-binding">
+    <button class="@(_listening ? "on" : Hotkey == null ? "unset" : "")" @ref="_button"
+            @onclick="StartListening"
+            @onblur="StopListening"
+            @onkeycapture="HandleKeyDown"
+            @onkeycapture:preventDefault="_listening"
+            @onkeyup="HandleKeyUp">
+        @(_listening ? _preview ?? "Press a key" : Hotkey ?? "Set")
+    </button>
+    @if (Hotkey != null && !_listening)
+    {
+        <button class="ghost icon" title="Clear" aria-label="Clear" @onclick="() => Hotkeys.ClearHotkey(Target)">
+            <Blazicon Svg="Lucide.X"/>
+        </button>
+    }
+</div>
+
+@code {
+    // Chromium reports this code while an input method handles the key, so the real key is unknown.
+    private const Keys InputMethodKey = Keys.ProcessKey;
+
+    private ElementReference _button;
+    private bool _listening;
+    private bool _wasListening;
+    private string? _preview;
+    private Keys _key;
+    private uint _modifiers;
+
+    [Parameter] public required HotkeyTarget Target { get; set; }
+
+    /// <summary>Turn on to wait for a key without a click.</summary>
+    [Parameter] public bool Listening { get; set; }
+
+    /// <summary>Raised when the user sets a key or gives up.</summary>
+    [Parameter] public EventCallback OnDone { get; set; }
+
+    private string? Hotkey => Hotkeys.GetHotkey(Target);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (Listening == _wasListening) return;
+        _wasListening = Listening;
+        if (!Listening) return;
+
+        await _button.FocusAsync();
+        StartListening();
+        StateHasChanged();
+    }
+
+    private void StartListening()
+    {
+        _listening = Hotkeys.Paused = true;
+        _preview = null;
+        _key = Keys.None;
+    }
+
+    private async Task StopListening()
+    {
+        if (!_listening) return;
+        _listening = Hotkeys.Paused = false;
+        await OnDone.InvokeAsync();
+    }
+
+    private async Task HandleKeyDown(KeyCaptureEventArgs e)
+    {
+        if (!_listening) return;
+
+        var key = (Keys)e.KeyCode;
+        if (key == Keys.Escape)
+        {
+            await StopListening();
+            return;
+        }
+
+        if (key is Keys.None or Keys.LWin or Keys.RWin or InputMethodKey) return;
+
+        uint modifiers = 0;
+        if (e.CtrlKey)  modifiers |= KeypressWatcherService.MOD_CONTROL;
+        if (e.AltKey)   modifiers |= KeypressWatcherService.MOD_ALT;
+        if (e.ShiftKey) modifiers |= KeypressWatcherService.MOD_SHIFT;
+
+        var isModifier = key is Keys.ControlKey or Keys.ShiftKey or Keys.Menu;
+        _key = isModifier ? Keys.None : key;
+        _modifiers = modifiers;
+        _preview = KeypressWatcherService.FormatHotkey(_key, _modifiers);
+    }
+
+    // Saves on release, so that Space and Enter don't also click the button.
+    private async Task HandleKeyUp(KeyboardEventArgs e)
+    {
+        if (!_listening || _key == Keys.None || e.Key is "Control" or "Shift" or "Alt" or "Meta") return;
+
+        Hotkeys.SetHotkey(Target, _key, _modifiers);
+        await StopListening();
+    }
+
+    public void Dispose()
+    {
+        if (_listening) Hotkeys.Paused = false;
+    }
+}

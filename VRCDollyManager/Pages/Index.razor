@@ -1,76 +1,90 @@
-﻿@page "/"
+@page "/"
 @using VRCDollyManager.Components
-@using VRCDollyManager.Extensions
+@using VRCDollyManager.Components.Settings
+@using VRCDollyManager.Models
 @using VRCDollyManager.Services
 @using VRCDollyManager.Services.OSC
 @inject IOscService OSC
 @inject DollyFileWatcherService DollyService
-@inject IKeypressWatcherService KeypressService
+@inject IKeypressWatcherService Hotkeys
 @inject DollyPlayerService Player
 @inject DollyChainPlayer ChainPlayer
 @inject NotificationService Notifications
 
-<div class="app-frame-header">
-    <img src="images/DollyManagerLogo.png" alt="Dolly Manager" class="logo"/>
-    <button id="refresh" title="Refresh" aria-label="Refresh" @onclick="RefreshButton" class="@(_onRefresh ? "refreshing" : "")">
-        <Blazicon Svg="Lucide.RefreshCw"/>
-    </button>
-    <SearchBar OnSearch="OnFilterUpdate"/>
-</div>
-<div class="app-frame-content-container">
-    <div class="app-frame-content">
-        <div id="content" class="app-frame-row" style="flex-grow: 1; background: none;">
-            <div class="app-table-container">
-                <DollyTable @ref="@Table" Filter="@_filter" DollyList="_dollies" SelectedDolly="_selectedDolly"  
-                            SelectedDollyChanged="OnSelect"  OnAddToDirector="OnAddToDirector" />
-            </div>
-            <div class="app-details-container">
-                <DollySideContainer @ref="SidePanel" SelectedDolly="_selectedDolly"  />
-            </div>
-        </div>
-    </div>
-    <div class="app-frame-content">
-        <div id="options" class="app-frame-row" style="background:none;">
-            <button class="toggle @(Player.Relative ? "active" : "inactive")" aria-pressed="@(Player.Relative ? "true" : "false")"
-                    @onclick="() => Player.Relative = !Player.Relative">
-                <Blazicon Svg="@(Lucide.PersonStanding)"/>
-                Relative
-            </button>
-            <button disabled="@(_selectedDolly == null || !OSC.IsConnected)" @onclick="LoadDolly">
-                <Blazicon Svg="@(Lucide.MonitorDown)"/>
-                Load
-            </button>
-            @if (!Player.IsPlaying)
+<div class="app-frame @(_panel == null ? "" : "panel-open")">
+    <DollyRenderer Dolly="SelectedDolly"/>
+
+    <nav class="panel rail">
+        <img src="images/DollyManagerLogo.png" alt="Dolly Manager"/>
+        <button class="ghost icon @GetPanelClass(SidePanel.Dollies)" title="Dollies" aria-label="Dollies" aria-pressed="@IsOpen(SidePanel.Dollies)"
+                @onclick="() => TogglePanel(SidePanel.Dollies)">
+            <Blazicon Svg="Lucide.Route"/>
+        </button>
+        <button class="ghost icon @GetPanelClass(SidePanel.Director)" title="Director" aria-label="Director" aria-pressed="@IsOpen(SidePanel.Director)"
+                @onclick="() => TogglePanel(SidePanel.Director)">
+            <Blazicon Svg="Lucide.Clapperboard"/>
+            @if (_chainCount > 0)
             {
-                <button disabled="@(!OSC.IsConnected)" @onclick="Play">
-                    <Blazicon Svg="@(Lucide.Play)"/>
-                    Play
-                </button> 
+                <span class="count">@_chainCount</span>
             }
-            else
+        </button>
+        <span class="spacer"></span>
+        <UpdateButton/>
+        <button class="ghost icon @(OSC.IsConnected ? "connected" : "disconnected")" title="@ConnectionLabel" aria-label="@ConnectionLabel"
+                @onclick="() => Settings.OpenAsync(SettingsPage.General)">
+            <Blazicon Svg="Lucide.Signal"/>
+        </button>
+        <button class="ghost icon" title="Settings" aria-label="Settings" @onclick="() => Settings.OpenAsync()">
+            <Blazicon Svg="Lucide.Cog"/>
+        </button>
+    </nav>
+
+    <section class="panel side @GetPanelClass(SidePanel.Dollies)" aria-label="Dollies">
+        <DollyPanel Dollies="_dollies" SelectedDolly="SelectedDolly" SelectedDollyChanged="dolly => _selectedName = dolly?.Name"
+                    OnLoad="LoadDolly" OnQueue="dolly => Director.QueueAsync(dolly)" OnRefresh="RefreshAsync"
+                    OnSetHotkey="dolly => Settings.OpenAsync(dolly)"/>
+    </section>
+    <section class="panel side @GetPanelClass(SidePanel.Director)" aria-label="Director">
+        <DirectorPanel @ref="Director" CountChanged="count => _chainCount = count"/>
+    </section>
+
+    <div class="playback-area">
+        <NotificationBar/>
+        <div class="panel playback">
+            @if (Player.IsPlaying)
             {
-                <button @onclick="Stop">                 
-                    <Blazicon Svg="@(Lucide.Square)"/>
+                <button class="primary" @onclick="Stop">
+                    <Blazicon Svg="Lucide.Square"/>
                     Stop
                 </button>
             }
-
+            else
+            {
+                <button class="primary" disabled="@(!OSC.IsConnected)" @onclick="Player.Play">
+                    <Blazicon Svg="Lucide.Play"/>
+                    Play
+                </button>
+            }
+            @if (NowLoaded is { } nowLoaded)
+            {
+                <span class="now" title="@nowLoaded">@nowLoaded</span>
+            }
             <div class="stepper" title="Delay in seconds">
-                <Blazicon Svg="@(Lucide.Timer)"/>
-                <button class="toggle surface inactive" aria-label="Less delay" disabled="@(Delay == 0)" @onclick="DecrementDelay">
-                    <Blazicon Svg="@(Lucide.Minus)"/>
+                <Blazicon Svg="Lucide.Timer"/>
+                <button class="ghost icon" aria-label="Less delay" disabled="@(Player.Delay == 0)" @onclick="() => Player.Delay--">
+                    <Blazicon Svg="Lucide.Minus"/>
                 </button>
-                <input type="number" aria-label="Delay in seconds" max="@DollyPlayerService.MaxDelay" min="0" step="1" @bind="Delay"/>
-                <button class="toggle surface inactive" aria-label="More delay" disabled="@(Delay == DollyPlayerService.MaxDelay)" @onclick="IncrementDelay">
-                    <Blazicon Svg="@(Lucide.Plus)"/>
+                <input type="number" aria-label="Delay in seconds" max="@DollyPlayerService.MaxDelay" min="0" step="1" @bind="Player.Delay"/>
+                <button class="ghost icon" aria-label="More delay" disabled="@(Player.Delay == DollyPlayerService.MaxDelay)" @onclick="() => Player.Delay++">
+                    <Blazicon Svg="Lucide.Plus"/>
                 </button>
             </div>
-            <div class="social-media">
-                <UpdateButton/>
-                <OSCButton/>
-                <SettingsButton/>
-            </div>
+            <button class="icon @(Player.Relative ? "on" : "")" title="Relative" aria-label="Relative" aria-pressed="@(Player.Relative ? "true" : "false")"
+                    @onclick="() => Player.Relative = !Player.Relative">
+                <Blazicon Svg="Lucide.PersonStanding"/>
+            </button>
         </div>
     </div>
-    <NotificationBar/>
+
+    <SettingsModal @ref="Settings" Dollies="_dollies"/>
 </div>

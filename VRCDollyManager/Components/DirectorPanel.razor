@@ -1,4 +1,4 @@
-﻿@using VRCDollyManager.Models
+@using VRCDollyManager.Models
 @using VRCDollyManager.Services
 @using VRCDollyManager.Services.OSC
 @inject IOscService Osc
@@ -7,64 +7,79 @@
 @inject DollyChainPlayer ChainPlayer
 @implements IDisposable
 
-<div class="dolly-details-header">
-    <div class="dolly-details-header-container">
-        <input list="dolly-chains" placeholder="Chain name" value="@_chainName" @onchange="OnChainNameChanged"/>
-        <datalist id="dolly-chains">
-            @foreach (var name in _chainNames)
+<div class="bar">
+    <input placeholder="Chain name" aria-label="Chain name" autocomplete="off" @ref="_nameInput" @bind:get="_chainName" @bind:set="SetChainNameAsync"/>
+    <button class="icon" title="Chains" aria-label="Chains" @ref="_chainsButton" @onclick="() => _chainsMenu.OpenByAsync(_chainsButton)">
+        <Blazicon Svg="Lucide.ChevronDown"/>
+    </button>
+</div>
+<ul class="list">
+    @for (var i = 0; i < _chain.Count; i++)
+    {
+        var (index, entry) = (i, _chain[i]);
+        <li @key="entry.Id" class="row @(entry.Id == _selectedId ? "selected" : "")">
+            <button class="name" title="@entry.Dolly.GetDisplayName()" @onclick="() => Select(entry)">@entry.Dolly.GetDisplayName()</button>
+            @if (entry.Id == ChainPlayer.CurrentId)
             {
-                <option value="@name"></option>
-            }
-        </datalist>
-        <button class="quiet icon" type="button" title="Move up" aria-label="Move up" @onclick="MoveUp" disabled="@(SelectedIndex <= 0)">
-            <Blazicon Svg="Lucide.ChevronUp"/>
-        </button>
-        <button class="quiet icon" type="button" title="Move down" aria-label="Move down" @onclick="MoveDown" disabled="@(SelectedIndex < 0 || SelectedIndex == _chain.Count - 1)">
-            <Blazicon Svg="Lucide.ChevronDown"/>
-        </button>
-        <button class="quiet icon" type="button" title="Remove from chain" aria-label="Remove from chain" @onclick="RemoveDolly" disabled="@(SelectedIndex < 0)">
-            <Blazicon Svg="Lucide.X"/>
-        </button>
-    </div>
-</div>
-<div class="dolly-details-body">
-    <ul class="dolly-list">
-        @foreach (var entry in _chain)
-        {
-            <li class="dolly-item @(entry.Id == _selectedId ? "selected" : "") @(entry.Id == ChainPlayer.CurrentId ? "playing" : "")"
-                @onclick="() => Select(entry)">
-                <span title="@entry.Dolly.GetDisplayName()">@entry.Dolly.GetDisplayName()</span>
-                @if (entry.Id == ChainPlayer.CurrentId)
-                {
+                <span class="loaded" role="img" title="Playing" aria-label="Playing">
                     <Blazicon Svg="Lucide.Play"/>
-                }
-            </li>
-        }
-    </ul>
-</div>
-
-<div class="dolly-details-footer">
-    <div class="dolly-details-footer-container">
-        <button class="toggle surface @(ChainPlayer.Shuffle ? "active" : "inactive")" type="button" title="Shuffle" aria-label="Shuffle" @onclick="ToggleShuffle">
+                </span>
+            }
+            @if (entry.Id == _selectedId)
+            {
+                <button class="ghost icon" title="Move up" aria-label="Move up" disabled="@(index == 0)" @onclick="() => Swap(index, index - 1)">
+                    <Blazicon Svg="Lucide.ChevronUp"/>
+                </button>
+                <button class="ghost icon" title="Move down" aria-label="Move down" disabled="@(index == _chain.Count - 1)" @onclick="() => Swap(index, index + 1)">
+                    <Blazicon Svg="Lucide.ChevronDown"/>
+                </button>
+                <button class="ghost icon" title="Remove from chain" aria-label="Remove from chain" @onclick="() => Remove(entry)">
+                    <Blazicon Svg="Lucide.X"/>
+                </button>
+            }
+        </li>
+    }
+</ul>
+<div class="footer">
+    <div class="bar transport">
+        <button class="ghost icon @(ChainPlayer.Shuffle ? "on" : "")" title="Shuffle" aria-label="Shuffle" aria-pressed="@(ChainPlayer.Shuffle ? "true" : "false")" @onclick="ChainPlayer.ToggleShuffle">
             <Blazicon Svg="Lucide.Shuffle"/>
         </button>
-        <button class="toggle surface inactive" type="button" title="Previous" aria-label="Previous" @onclick="ChainPlayer.Previous" disabled="@(!ChainPlayer.IsRunning)">
+        <button class="ghost icon" title="Previous" aria-label="Previous" @onclick="ChainPlayer.Previous" disabled="@(!ChainPlayer.IsRunning)">
             <Blazicon Svg="Lucide.SkipBack"/>
         </button>
-        <button class="toggle surface @(ChainPlayer.IsRunning ? "active" : "inactive")" type="button" title="@PlayLabel" aria-label="@PlayLabel" @onclick="TogglePlay" disabled="@(!ChainPlayer.IsRunning && (_chain.Count == 0 || !Osc.IsConnected))">
+        <button class="ghost icon @(ChainPlayer.IsRunning ? "on" : "")" title="@PlayLabel" aria-label="@PlayLabel" @onclick="TogglePlayAsync" disabled="@(!ChainPlayer.IsRunning && (_chain.Count == 0 || !Osc.IsConnected))">
             <Blazicon Svg="@(ChainPlayer.IsRunning ? Lucide.Square : Lucide.Play)"/>
         </button>
-        <button class="toggle surface inactive" type="button" title="Next" aria-label="Next" @onclick="ChainPlayer.Next" disabled="@(!ChainPlayer.IsRunning)">
+        <button class="ghost icon" title="Next" aria-label="Next" @onclick="ChainPlayer.Next" disabled="@(!ChainPlayer.IsRunning)">
             <Blazicon Svg="Lucide.SkipForward"/>
         </button>
-        <button class="toggle surface @(ChainPlayer.Loop != ChainLoopMode.None ? "active" : "inactive")" type="button" title="@LoopLabel" aria-label="@LoopLabel" @onclick="CycleLoop">
+        <button class="ghost icon @(ChainPlayer.Loop != ChainLoopMode.None ? "on" : "")" title="@LoopLabel" aria-label="@LoopLabel" @onclick="ChainPlayer.CycleLoop">
             <Blazicon Svg="@(ChainPlayer.Loop == ChainLoopMode.One ? Lucide.Repeat1 : Lucide.Repeat)"/>
         </button>
-        <button class="toggle surface @(ChainPlayer.LookAtMe ? "active" : "inactive")" type="button" title="Look at me" aria-label="Look at me" @onclick="ToggleLookAtMe">
+        <button class="ghost icon @(ChainPlayer.LookAtMe ? "on" : "")" title="Look at me" aria-label="Look at me" aria-pressed="@(ChainPlayer.LookAtMe ? "true" : "false")" @onclick="ToggleLookAtMe">
             <Blazicon Svg="Lucide.ScanFace"/>
         </button>
     </div>
 </div>
+
+<Menu @ref="_chainsMenu">
+    @foreach (var name in _chainNames)
+    {
+        <button @onclick="() => LoadChainAsync(name)">
+            <Blazicon Svg="@(name == _chainName ? Lucide.Check : Lucide.Clapperboard)"/>
+            <span>@name</span>
+        </button>
+    }
+    @if (_chainNames.Count > 0)
+    {
+        <hr/>
+    }
+    <button @onclick="StartNewChain">
+        <Blazicon Svg="Lucide.Plus"/>
+        New chain
+    </button>
+</Menu>
 
 @code
 {
@@ -72,6 +87,12 @@
     private List<string> _chainNames = new();
     private string _chainName = string.Empty;
     private Guid? _selectedId;
+    private Menu _chainsMenu = null!;
+    private ElementReference _chainsButton;
+    private ElementReference _nameInput;
+
+    /// <summary>Raised with the number of dollies in the open chain when it changes.</summary>
+    [Parameter] public EventCallback<int> CountChanged { get; set; }
 
     private string PlayLabel => ChainPlayer.IsRunning ? "Stop chain" : "Play chain";
 
@@ -94,18 +115,27 @@
         if (_chainNames.Count > 0) await LoadChainAsync(_chainNames[0]);
     }
 
-    public void Queue(Dolly dolly)
+    public Task QueueAsync(Dolly dolly)
     {
-        if (_chainName.Length == 0) _chainName = DollyChainService.UntitledName;
+        if (_chainName.Length == 0) _chainName = ChainService.GetFreeName();
         _chain.Add(new DirectorDolly(dolly));
-        Save();
-        InvokeAsync(StateHasChanged);
+        return SaveAsync();
     }
 
-    private async Task OnChainNameChanged(ChangeEventArgs e)
+    private async Task StartNewChain()
     {
-        var name = (e.Value as string ?? string.Empty).Trim();
-        if (name.Length == 0) name = DollyChainService.UntitledName;
+        _chainName = string.Empty;
+        _chain = new List<DirectorDolly>();
+        _selectedId = null;
+        await CountChanged.InvokeAsync(0);
+        await _nameInput.FocusAsync();
+    }
+
+    private async Task SetChainNameAsync(string? value)
+    {
+        var name = (value ?? string.Empty).Trim();
+        if (name.Length == 0) return;
+
         var existing = _chainNames.FirstOrDefault(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
         if (existing != null)
         {
@@ -113,20 +143,11 @@
             return;
         }
 
-        if (name == DollyChainService.UntitledName)
-        {
-            // Clearing the name starts an empty chain. The named one is already saved.
-            _chainName = string.Empty;
-            _chain = new List<DirectorDolly>();
-            _selectedId = null;
-            return;
-        }
-
         // A new name saves the current list under it.
         var previousName = _chainName;
         _chainName = name;
-        Save();
-        if (previousName != DollyChainService.UntitledName) return;
+        await SaveAsync();
+        if (!DollyChainService.IsUntitled(previousName)) return;
         ChainService.DeleteChain(previousName);
         _chainNames = ChainService.GetChainNames();
     }
@@ -148,11 +169,12 @@
         _chain = entries;
         _selectedId = null;
         ChainPlayer.LookAtMe = chain.LookAtMe;
+        await CountChanged.InvokeAsync(_chain.Count);
     }
 
-    private void Save()
+    private async Task SaveAsync()
     {
-        if (string.IsNullOrEmpty(_chainName)) return;
+        if (_chainName.Length == 0) return;
 
         ChainService.SaveChain(new DollyChain
         {
@@ -161,32 +183,26 @@
             LookAtMe = ChainPlayer.LookAtMe
         });
         _chainNames = ChainService.GetChainNames();
+        await CountChanged.InvokeAsync(_chain.Count);
     }
 
     private void Select(DirectorDolly entry) =>
         _selectedId = entry.Id == _selectedId ? null : entry.Id;
 
-    private void MoveUp() => Swap(SelectedIndex, SelectedIndex - 1);
-
-    private void MoveDown() => Swap(SelectedIndex, SelectedIndex + 1);
-
-    private void Swap(int a, int b)
+    private Task Swap(int a, int b)
     {
-        if (a < 0 || b < 0 || a >= _chain.Count || b >= _chain.Count) return;
         (_chain[a], _chain[b]) = (_chain[b], _chain[a]);
-        Save();
+        return SaveAsync();
     }
 
-    private void RemoveDolly()
+    private Task Remove(DirectorDolly entry)
     {
-        var index = SelectedIndex;
-        if (index < 0) return;
-        _chain.RemoveAt(index);
+        _chain.Remove(entry);
         _selectedId = null;
-        Save();
+        return SaveAsync();
     }
 
-    private async Task TogglePlay()
+    public async Task TogglePlayAsync()
     {
         if (ChainPlayer.IsRunning)
         {
@@ -197,32 +213,26 @@
         await ChainPlayer.StartAsync(_chain, Math.Max(SelectedIndex, 0));
     }
 
-    private void ToggleShuffle() => ChainPlayer.Shuffle = !ChainPlayer.Shuffle;
-
-    private void ToggleLookAtMe()
+    public Task ToggleLookAtMe()
     {
         ChainPlayer.LookAtMe = !ChainPlayer.LookAtMe;
-        Save();
+        return SaveAsync();
     }
 
-    private void CycleLoop() => ChainPlayer.Loop = ChainPlayer.Loop switch
+    private void OnDollyChanged(object? sender, DollyChangedEventArgs e) => InvokeAsync(async () =>
     {
-        ChainLoopMode.None => ChainLoopMode.All,
-        ChainLoopMode.All => ChainLoopMode.One,
-        _ => ChainLoopMode.None
-    };
-
-    private void OnDollyChanged(object? sender, DollyChangedEventArgs e)
-    {
-        if (e.ChangeType != DollyChangeType.Deleted) return;
-
-        InvokeAsync(() =>
+        if (e.ChangeType == DollyChangeType.Deleted)
         {
-            if (_chain.RemoveAll(d => d.Dolly.Name == e.FileName) == 0) return;
-            Save();
-            StateHasChanged();
-        });
-    }
+            if (_chain.RemoveAll(d => d.Dolly.Name == e.FileName) > 0) await SaveAsync();
+        }
+        else if (await DollyService.GetDollyByNameAsync(e.FileName) is { } dolly)
+        {
+            // Show a changed name
+            foreach (var entry in _chain.Where(d => d.Dolly.Name == e.FileName)) entry.Dolly = dolly;
+        }
+
+        StateHasChanged();
+    });
 
     private void OnChainPlayerStateChanged(object? sender, EventArgs e) => InvokeAsync(StateHasChanged);
 

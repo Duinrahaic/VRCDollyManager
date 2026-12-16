@@ -1,72 +1,50 @@
-// Dark mode color variables
-$background: #121212; // 0dp elevation surface overlay
-$surface: #1E1E1E; // 1dp elevation surface overlay
-$primary: #9b54fd; // Primary color (Material Dark Purple)
-$secondary: #03DAC6; // Secondary color (Teal)
-$on-background: #E0E0E0; // Text/icons on background
-$on-surface: #FFFFFF; // Text/icons on surface
-$on-primary: #FFFFFF; // Text/icons on primary (usually high contrast)
-$on-secondary: #000000; // Text/icons on secondary (usually high contrast)
-$surface-hover: lighten($surface, 4%);
-$control: lighten($surface, 9%); // Secondary buttons and unselected toggles
+$background: #121212;
+$surface: #1E1E1E;
+$panel: rgba($surface, 0.94); // Floats over the Preview
+$primary: #9b54fd;
+$secondary: #03DAC6;
+$on-surface: #FFFFFF;
+$surface-hover: lighten($surface, 5%);
+$control: lighten($surface, 9%); // Buttons
 $control-hover: lighten($surface, 15%);
 $selected: rgba($primary, 0.3);
-$muted: rgba($on-surface, 0.5);
+$muted: rgba($on-surface, 0.62);
+$disabled: rgba($on-surface, 0.3);
+$focus: lighten($primary, 15%);
+$danger: #D32F2F;
+$info: #2196F3;
+$success: #4CAF50;
+$disconnected: #FF4D4D;
 
 // Sizes. They follow the root font size, which grows with the window (see _frame.scss).
 $text: 0.875rem;
 $text-title: 1rem;
 $text-small: 0.75rem;
-$icon: 1.25rem;
-$icon-small: 1rem; // Next to a button's text
-$control-height: 1.75rem; // Buttons and fields inside a panel
-$bar-height: 2.25rem; // Top and bottom bars, panel headers and settings rows
+$icon: 1.1875rem;
+$icon-small: 1.0625rem; // Next to a button's text
+$control-height: 1.875rem; // Buttons and fields
 $row-height: 2rem;
 $gap: 0.5rem;
+$radius: 1rem; // Panels
+$radius-control: 0.5625rem; // Buttons, fields and rows
 
-// A square button that holds only an icon
-@mixin icon-button
+// Where the panels sit
+$edge: 0.75rem; // From the window's edge, and between panels
+$rail-width: 3.0625rem;
+$side-width: 17rem;
+
+@mixin ellipsis
 {
-  width: $control-height;
-  padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
+@mixin icon-size($size)
+{
   svg
   {
-    width: $icon;
-    height: $icon;
+    width: $size;
+    height: $size;
   }
 }
-
-@mixin error
-{
-  background-color: darken($danger, 15%);
-  color: #FFFFFF; // Text/icons on error
-}
-
-@mixin success
-{
-  background-color: #4CAF50; // Success color
-  color: #FFFFFF; // Text/icons on success
-}
-
-@mixin info
-{
-  background-color: #2196F3; // Info color
-  color: #FFFFFF; // Text/icons on info
-}
-
-$info: #1154ff; // Info color
-$warning: #FF9800; // Warning color
-$success: #4CAF50; // Success color
-$danger: #F44336; // Error color
-
-
-$led-grey:  #555;
-$led-red: #ff1e1e;
-$led-green: #00ff33;
-$led-yellow: #ffcc00;
-
-$path-one: #9B54FD;
-$path-two: #ff2614;
-$path-three: #0C51FF;
-$path-four: #40f12a;

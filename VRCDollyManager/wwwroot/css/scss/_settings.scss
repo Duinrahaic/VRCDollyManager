@@ -1,229 +1,477 @@
-﻿@import "variables";
+@import "variables";
 
-@function led-glow($color) {
-  @return 0 0 6px rgba($color, 0.24), 0 0 12px rgba($color, 0.18), 0 0 20px rgba($color, 0.12);
+.settings
+{
+  width: min(40rem, 100vw - 2rem);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  font-size: $text;
+  color: $on-surface;
+  background: $surface;
+  border: none;
+  border-radius: $radius;
+  outline: none;
+
+  &[open]
+  {
+    animation: settings-open 0.15s ease-out;
+  }
+
+  &::backdrop
+  {
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(0.5rem);
+  }
+
+  h2, h3
+  {
+    margin: 0;
+    font-size: $text;
+    font-weight: 600;
+  }
+
+  .muted
+  {
+    color: $muted;
+  }
 }
 
-.settings-container {
-  display: flex;
-  width: 100%;
-  height: min(22rem, 100vh - 4.75rem); // Leaves room for the dialog's header and margins
+@keyframes settings-open
+{
+  from
+  {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
 
-  .settings-context {
+.settings-window
+{
+  display: flex;
+  flex-direction: column;
+  height: min(26rem, 100vh - 2rem);
+
+  > header
+  {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.625rem;
+    height: 2.5rem;
+    padding: 0 0.4375rem 0 1rem;
+    border-bottom: 1px solid $background;
+
+    @include icon-size($icon);
+
+    h2
+    {
+      flex-grow: 1;
+      font-size: $text-title;
+    }
+  }
+}
+
+.settings-body
+{
+  display: flex;
+  flex-grow: 1;
+  min-height: 0;
+
+  > nav
+  {
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
-    width: 9rem;
-    border-right: 1px solid $background;
+    gap: 0.1875rem;
+    width: 10.25rem;
+    padding: 0.4375rem;
 
-    .settings-context-item {
+    button
+    {
+      position: relative;
       justify-content: start;
       gap: 0.625rem;
-      height: $bar-height;
-      font-weight: normal;
-      border-radius: 0;
-      background: transparent;
+      height: 2.25rem;
+      font-weight: 500;
 
-      svg {
-        width: $icon;
-        height: $icon;
-      }
+      @include icon-size($icon);
 
-      &:hover {
-        background: $surface-hover;
-      }
+      &.on
+      {
+        font-weight: 600;
+        background: $selected;
 
-      &:focus-visible {
-        outline-offset: -2px;
-      }
-
-      &.active {
-        background: darken($primary, 5%);
+        &::before
+        {
+          content: "";
+          position: absolute;
+          top: 0.5625rem;
+          bottom: 0.5625rem;
+          left: 0;
+          width: 0.1875rem;
+          background: $primary;
+          border-radius: 0.1875rem;
+        }
       }
     }
   }
 
-  .settings-detail {
-    flex-grow: 1;
-    min-width: 0;
-    overflow-y: auto;
-    padding: $gap;
-    background: darken($surface, 5%);
-  }
-
-  .settings-group {
-    border-radius: 8px;
-    background: $surface;
-
-    & + .settings-group {
-      margin-top: $gap;
-    }
-  }
-
-  .settings-group-label {
+  .version
+  {
     display: flex;
-    align-items: center;
-    gap: $gap;
-    height: $bar-height;
-    padding: 0 1rem;
-    font-size: $text-title;
-
-    svg, i {
-      width: $icon;
-      height: $icon;
-      font-size: $icon;
-    }
-  }
-
-  .settings-group-content {
-    padding: 0.25rem 0;
-    border-top: 1px solid $background;
-  }
-
-  .settings-item {
-    display: flex;
-    align-items: center;
     justify-content: space-between;
     gap: $gap;
-    min-height: $bar-height;
-    padding: 0 1rem;
-  }
+    margin: auto -0.4375rem -0.4375rem;
+    padding: 0.625rem 1.0625rem;
+    font-size: $text-small;
+    color: $muted;
+    border-top: 1px solid $background;
 
-  .settings-indicator-container, .settings-toggle-switch-container {
-    display: flex;
-    align-items: center;
-    gap: $gap;
-    font-size: $text;
-  }
-
-  .settings-indicator-container {
-    margin-left: auto;
-  }
-
-  .settings-indicator {
-    width: 0.75rem;
-    height: 0.75rem;
-    border-radius: 50%;
-    background-color: $led-grey;
-    transition: background-color 0.2s ease, box-shadow 0.2s ease;
-
-    &.red {
-      background-color: $led-red;
-      box-shadow: led-glow($led-red);
+    span:last-child
+    {
+      @include ellipsis;
     }
-
-    &.green {
-      background-color: $led-green;
-      box-shadow: led-glow($led-green);
-    }
-
-    &.yellow {
-      background-color: $led-yellow;
-      box-shadow: led-glow($led-yellow);
-    }
-  }
-
-  .settings-toggle-switch-container input {
-    appearance: none;
-    position: relative;
-    width: 2.25rem;
-    height: 1.25rem;
-    margin: 0;
-    border-radius: 0.625rem;
-    background: $led-grey;
-    cursor: pointer;
-    transition: background 0.2s;
-
-    &::before {
-      content: '';
-      position: absolute;
-      top: 0.125rem;
-      left: 0.125rem;
-      width: 1rem;
-      height: 1rem;
-      border-radius: 50%;
-      background: $on-surface;
-      transition: left 0.2s;
-    }
-
-    &:checked {
-      background: $primary;
-
-      &::before {
-        left: 1.125rem;
-      }
-    }
-
-    &:focus-visible {
-      outline: 2px solid lighten($primary, 15%);
-      outline-offset: 2px;
-    }
-
-    &:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-  }
-
-  .segmented {
-    display: flex;
-
-    button:first-child {
-      border-radius: 6px 0 0 6px;
-    }
-
-    button:last-child {
-      border-radius: 0 6px 6px 0;
-    }
-  }
-
-  .keybind {
-    min-width: 9rem;
   }
 }
 
-.settings-about {
-  display: flex;
-  gap: 1rem;
-  height: 100%;
+.settings-page
+{
+  flex-grow: 1;
+  min-width: 0;
+  padding: $gap;
+  overflow-y: auto;
+  background: $background;
 
-  .settings-about-content {
-    flex-shrink: 0;
-    width: 11rem;
+  > .group + .group, > .columns, > .columns + .group
+  {
+    margin-top: $gap;
+  }
 
-    img {
-      display: block;
-      width: 100%;
-      height: 5rem;
-      object-fit: cover;
+  .columns
+  {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: $gap;
+  }
+}
+
+.group
+{
+  background: $surface;
+  border-radius: 0.6875rem;
+
+  h3
+  {
+    display: flex;
+    align-items: center;
+    gap: $gap;
+    height: 2.25rem;
+    padding: 0 0.4375rem 0 0.8125rem;
+
+    @include icon-size($icon-small);
+
+    button
+    {
+      height: 1.625rem;
+      margin-left: auto;
     }
 
-    ul {
-      flex-direction: column;
-      margin: 0;
-    }
+    + .rows
+    {
+      padding-top: 0;
 
-    a {
-      display: flex;
-      align-items: center;
-      gap: $gap;
-      height: $bar-height;
-      padding: 0 0.75rem;
-      color: $on-surface;
-      text-decoration: none;
-      background: $surface;
-      border-radius: 8px;
-      transition: background-color 0.2s ease-in-out;
-
-      &:hover {
-        background: $surface-hover;
+      .item
+      {
+        min-height: 2rem;
       }
     }
   }
 
-  .settings-about-photo {
-    flex-grow: 1;
-    background: url("/images/duin.jpg") center / cover no-repeat;
-    box-shadow: 0 0 8px 8px darken($surface, 5%) inset;
+  .rows
+  {
+    padding: 0.25rem 0;
+
+    & + .rows
+    {
+      border-top: 1px solid $background;
+    }
+  }
+
+  // The hotkeys are kept but don't work
+  &.off
+  {
+    h3, .item
+    {
+      opacity: 0.5;
+    }
+  }
+
+  .item
+  {
+    display: flex;
+    align-items: center;
+    gap: $gap;
+    min-height: 2.25rem;
+    padding: 0 0.8125rem;
+
+    > span:first-child
+    {
+      flex: 1 1 0;
+      min-width: 0;
+
+      @include ellipsis;
+    }
+  }
+}
+
+.connection-status
+{
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  &::after
+  {
+    content: "";
+    width: 0.625rem;
+    height: 0.625rem;
+    background: $disconnected;
+    border-radius: 50%;
+  }
+
+  &.connected::after
+  {
+    background: $secondary;
+  }
+}
+
+input.switch
+{
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 2.1875rem;
+  height: 1.25rem;
+  margin: 0;
+  padding: 0;
+  background: $control;
+  border-radius: 1rem;
+  cursor: pointer;
+  transition: background-color 0.15s;
+
+  &::before
+  {
+    content: "";
+    position: absolute;
+    top: 0.1875rem;
+    left: 0.1875rem;
+    width: 0.875rem;
+    height: 0.875rem;
+    background: $on-surface;
+    border-radius: 50%;
+    transition: left 0.15s;
+  }
+
+  &:checked
+  {
+    background: $primary;
+
+    &::before
+    {
+      left: 1.125rem;
+    }
+  }
+
+  &:focus
+  {
+    box-shadow: none;
+  }
+
+  &:focus-visible
+  {
+    outline: 2px solid $focus;
+    outline-offset: 1px;
+  }
+}
+
+.segmented
+{
+  display: flex;
+  background: $control;
+  border-radius: $radius-control;
+
+  button
+  {
+    height: 1.6875rem;
+  }
+}
+
+.key-binding
+{
+  position: relative;
+  flex-shrink: 0;
+  width: 6.875rem;
+
+  button:first-child
+  {
+    @include ellipsis;
+    display: block;
+    width: 100%;
+    height: 1.625rem;
+    padding: 0 0.25rem;
+    font-weight: 500;
+
+    &:not(.on)
+    {
+      background: $background;
+
+      &:hover
+      {
+        background: $control;
+      }
+    }
+
+    &.unset
+    {
+      color: $muted;
+    }
+  }
+
+  // Shows only when pointed at, so that a full page stays quiet
+  .icon
+  {
+    position: absolute;
+    top: 0.125rem;
+    right: 0.125rem;
+    width: 1.375rem;
+    height: 1.375rem;
+    opacity: 0;
+
+    @include icon-size(0.875rem);
+
+    &:focus-visible
+    {
+      opacity: 1;
+    }
+
+    &:hover
+    {
+      background: $control-hover;
+    }
+  }
+
+  &:hover .icon
+  {
+    opacity: 1;
+  }
+}
+
+.about
+{
+  padding: $gap 0.625rem;
+
+  a
+  {
+    color: inherit;
+    text-decoration: none;
+
+    &:hover
+    {
+      color: $focus;
+    }
+
+    &:focus-visible
+    {
+      outline: 2px solid $focus;
+      border-radius: 0.25rem;
+    }
+  }
+
+  header
+  {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+
+    img
+    {
+      height: 2.5rem;
+    }
+
+    h3
+    {
+      font-size: 1.375rem;
+      line-height: 1.2;
+    }
+  }
+
+  .links
+  {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 1rem;
+    margin-top: 1rem;
+    padding: 0.1875rem 0.875rem;
+
+    a
+    {
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
+      height: 2.375rem;
+      font-weight: 500;
+    }
+
+    i
+    {
+      color: $muted;
+    }
+
+    .fa-heart
+    {
+      color: #F48FB1;
+    }
+  }
+
+  .profiles
+  {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-top: 1rem;
+
+    a
+    {
+      display: flex;
+      align-items: center;
+      gap: 0.4375rem;
+      height: $control-height;
+      padding: 0 0.8125rem;
+      color: $muted;
+      border: 1px solid $control-hover;
+      border-radius: 1rem;
+
+      &:hover
+      {
+        color: $on-surface;
+        background: $control;
+      }
+    }
+  }
+
+  p
+  {
+    margin: 1.125rem 0 0;
+    font-size: $text-small;
+    line-height: 1.7;
+    color: $muted;
+
+    a
+    {
+      color: rgba($on-surface, 0.85);
+      white-space: nowrap;
+    }
   }
 }

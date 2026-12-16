@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Components;
 
-namespace VRCDollyManager.Components.Modals.Settings;
+namespace VRCDollyManager.Components.Settings;
 
 /// <summary>
 /// A key press with its Windows virtual-key code, which Blazor's own keyboard event leaves out.

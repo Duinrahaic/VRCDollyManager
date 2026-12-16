@@ -9,8 +9,8 @@ namespace VRCDollyManager.Services;
 /// </summary>
 public class DollyChainService
 {
-    /// <summary>Holds a chain the user hasn't named yet. Naming it moves it out of here.</summary>
-    public const string UntitledName = "Untitled";
+    // Holds a chain the user hasn't named yet, as "Untitled", "Untitled 2" and so on. Naming it moves it out of there.
+    private const string UntitledName = "Untitled";
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
@@ -26,6 +26,18 @@ public class DollyChainService
             .OfType<string>()
             .ToList();
     }
+
+    /// <summary>A name that no chain uses, for one the user hasn't named.</summary>
+    public string GetFreeName()
+    {
+        var name = UntitledName;
+        for (var number = 2; File.Exists(GetChainPath(name)); number++) name = $"{UntitledName} {number}";
+        return name;
+    }
+
+    /// <summary>Whether the name came from <see cref="GetFreeName"/> rather than the user.</summary>
+    public static bool IsUntitled(string name) =>
+        name == UntitledName || (name.StartsWith(UntitledName + " ") && int.TryParse(name[UntitledName.Length..], out _));
 
     public DollyChain? GetChain(string name)
     {
