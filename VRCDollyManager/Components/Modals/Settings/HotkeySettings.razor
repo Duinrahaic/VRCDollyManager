@@ -2,26 +2,21 @@
 @using System.Windows.Forms
 @using VRCDollyManager.Services
 @inject IKeypressWatcherService Watcher
+@implements IDisposable
 
 <div class="settings-group">
     <div class="settings-group-label">
-        <Blazicon Svg="Lucide.Signal"></Blazicon>
-        <label>Hotkey Settings</label>
+        <Blazicon Svg="Lucide.Keyboard"></Blazicon>
+        <label>Hotkeys</label>
     </div>
     <div class="settings-group-content">
-        <div class="settings-message info">
-            <Blazicon Svg="Lucide.Info"/>
-            Hotkeys are global and will work even when VRCDollyManager is not focused. These keys are not logged and are only used to trigger actions in VRCDollyManager.
+        <div class="settings-item">
+            <label>Global hotkeys</label>
+            <SettingsToggleSwitch Value="@(_isEnabled)" ValueChanged="ToggleRegistration"/>
         </div>
         <div class="settings-item">
-            <label>Enable</label>
-            <SettingsToggleSwitch Label="@GetConnectionLabel()" Value="@(_isEnabled)" ValueChanged="ToggleRegistration"/>
-        </div>
-        <div class="settings-item">
-            <label>Play Dolly</label>
-            <div class="value">
-                <KeybindCapture  InitialText="@_hotkey" OnKeyCaptured="SaveKeybind" />
-            </div>
+            <label>Play dolly</label>
+            <KeybindCapture Text="@_hotkey" OnKeyCaptured="SaveKeybind" />
         </div>
     </div>
 </div>
@@ -40,9 +35,6 @@
         _timer.Start();
      }
 
-    private string GetConnectionLabel() =>
-        _isEnabled ? "Listening" : "Not Listening";
-    
     private void Refresh()
     {
         _isEnabled = Watcher.IsEnabled();

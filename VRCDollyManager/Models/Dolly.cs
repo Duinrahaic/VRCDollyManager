@@ -31,7 +31,7 @@ public class Dolly : IEquatable<Dolly>
 
     public string GetDisplayName()
     {
-        return string.IsNullOrEmpty(Alias) ? Name : Alias;
+        return string.IsNullOrEmpty(Alias) ? Path.GetFileNameWithoutExtension(Name) : Alias;
     }
 
     public Dictionary<int, List<CameraKeyFrame>> GetKeyFramesByIndex()

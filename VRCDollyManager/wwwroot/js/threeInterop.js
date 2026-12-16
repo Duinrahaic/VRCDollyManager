@@ -9,6 +9,7 @@
     gridHelper: null,
     rotationAngle: 0,
     orbitRadius: 0,
+    target: null,
     
     dollies: null,
     curvedObjects: null,
@@ -78,8 +79,7 @@
             this.gridHelper.material.dispose();
         }
 
-        const divisions = Math.max(10, size / 5);
-        this.gridHelper = new THREE.GridHelper(size, divisions, 0x444444, 0x444444);
+        this.gridHelper = new THREE.GridHelper(size, 20, 0x444444, 0x444444);
         this.gridHelper.position.y = 0;
         this.scene.add(this.gridHelper);
     },
@@ -111,33 +111,31 @@
             return groups;
         }, {});
 
+        // Center each path over the middle of the grid
+        const centeredPaths = Object.values(groupedKeyframes).map(group => {
+            const points = group.map(kf => new THREE.Vector3(kf.position.x, kf.position.y, kf.position.z));
+            const center = new THREE.Box3().setFromPoints(points).getCenter(new THREE.Vector3());
+            return points.map(p => new THREE.Vector3(p.x - center.x, p.y, p.z - center.z));
+        });
+
+        // Frame everything by its overall size, so short and long paths fill the view alike
+        const bounds = new THREE.Box3().setFromPoints(centeredPaths.flat());
+        const size = bounds.getSize(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.y, size.z, 1);
+        this.target = new THREE.Vector3(0, bounds.getCenter(new THREE.Vector3()).y, 0);
+        this.orbitRadius = maxDim * 1.5;
+        this.createGrid(maxDim * 10);
+
         const colors = [0x9B54FD, 0xff2614, 0x0C51FF, 0x40f12a, 0xF7CAC9, 0x92A8D1]; // Some random colors for distinction
         const paths = [];
         this.dollies = [];
         this.curveObjects = [];
-        
+
         // Render each path group
-        Object.keys(groupedKeyframes).forEach((pathIndex, index) => {
-            const keyframes = groupedKeyframes[pathIndex];
-            let curvePoints = keyframes.map(kf => new THREE.Vector3(kf.position.x, kf.position.y, kf.position.z));
-
-            // Compute bounding box of the path
-            const boundingBox = new THREE.Box3().setFromPoints(curvePoints);
-            const pathCenter = boundingBox.getCenter(new THREE.Vector3());
-            const pathSize = boundingBox.getSize(new THREE.Vector3());
-
-            // Adjust grid size dynamically based on path size
-            const gridSize = Math.max(100, Math.max(pathSize.x, pathSize.z) * 2);
-            this.createGrid(gridSize);
-
-            // Reposition path so its center aligns with (0,0,0) in grid space
-            const offset = new THREE.Vector3(-pathCenter.x, 0, -pathCenter.z);
-            curvePoints = curvePoints.map(p => p.clone().add(offset));
-
-            // Create the path curve with adjusted points
+        centeredPaths.forEach((curvePoints, index) => {
             const pathCurve = new THREE.CatmullRomCurve3(curvePoints);
             paths.push(pathCurve);
-            
+
             // Render the path
             const geometry = new THREE.BufferGeometry().setFromPoints(pathCurve.getPoints(100));
             const material = new THREE.LineBasicMaterial({ color: colors[index % colors.length] });
@@ -146,31 +144,11 @@
             this.curveObjects.push(curveObject);
 
             // Add dolly (moving object) for this path
-            const sphereGeometry = new THREE.SphereGeometry(0.5, 32, 32);
+            const sphereGeometry = new THREE.SphereGeometry(maxDim * 0.03, 32, 32);
             const sphereMaterial = new THREE.MeshBasicMaterial({ color: 0xFFFFFF });
             const dolly = new THREE.Mesh(sphereGeometry, sphereMaterial);
             this.scene.add(dolly);
             this.dollies.push({ dolly, pathCurve });
-
-            // Auto-adjust camera distance based on path size
-            const maxDim = Math.max(pathSize.x, pathSize.y, pathSize.z);
-            this.orbitRadius = maxDim * 1.5;
-            const minHeight = 10;
-            const extraHeight = pathSize.y * 1.5;
-            const cameraHeight = Math.max(minHeight, extraHeight);
-
-            // Adjust camera FOV dynamically if needed
-            const fovFactor = 2 * Math.tan((this.camera.fov * Math.PI) / 360);
-            let optimalDistance = maxDim / fovFactor;
-
-            if (optimalDistance > 1000) {
-                this.camera.fov = Math.max(30, this.camera.fov - 10);
-                this.camera.updateProjectionMatrix();
-            }
-
-            // Set final camera position
-            this.camera.position.set(optimalDistance, cameraHeight, optimalDistance);
-            this.camera.lookAt(new THREE.Vector3(0, 0, 0));
         });
 
         // Ensure only one animation loop
@@ -197,8 +175,8 @@
             this.rotationAngle += 0.002;
             this.camera.position.x = Math.sin(this.rotationAngle) * this.orbitRadius;
             this.camera.position.z = Math.cos(this.rotationAngle) * this.orbitRadius;
-            this.camera.position.y = this.orbitRadius / 2;
-            this.camera.lookAt(new THREE.Vector3(0, 0, 0));
+            this.camera.position.y = this.target.y + this.orbitRadius / 2;
+            this.camera.lookAt(this.target);
 
             this.renderer.render(this.scene, this.camera);
         };

@@ -187,6 +187,7 @@ namespace Valve.VR
         [MarshalAs(UnmanagedType.FunctionPtr)] internal _GetPropErrorNameFromEnum GetPropErrorNameFromEnum;
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.I1)]
         internal delegate bool _PollNextEvent(ref VREvent_t pEvent, uint uncbVREvent);
 
         [MarshalAs(UnmanagedType.FunctionPtr)] internal _PollNextEvent PollNextEvent;
@@ -399,6 +400,7 @@ namespace Valve.VR
         [MarshalAs(UnmanagedType.FunctionPtr)] internal _RemoveApplicationManifest RemoveApplicationManifest;
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.I1)]
         internal delegate bool _IsApplicationInstalled(IntPtr pchAppKey);
 
         [MarshalAs(UnmanagedType.FunctionPtr)] internal _IsApplicationInstalled IsApplicationInstalled;
@@ -487,6 +489,7 @@ namespace Valve.VR
         [MarshalAs(UnmanagedType.FunctionPtr)] internal _SetApplicationAutoLaunch SetApplicationAutoLaunch;
 
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
+        [return: MarshalAs(UnmanagedType.I1)]
         internal delegate bool _GetApplicationAutoLaunch(IntPtr pchAppKey);
 
         [MarshalAs(UnmanagedType.FunctionPtr)] internal _GetApplicationAutoLaunch GetApplicationAutoLaunch;
@@ -2422,8 +2425,8 @@ namespace Valve.VR
             return Marshal.PtrToStringAnsi(result);
         }
 
-// This is a terrible hack to workaround the fact that VRControllerState_t and VREvent_t were
-// originally mis-compiled with the wrong packing for Linux and OSX.
+        // This is a terrible hack to workaround the fact that VRControllerState_t and VREvent_t were
+        // originally mis-compiled with the wrong packing for Linux and OSX.
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         internal delegate bool _PollNextEventPacked(ref VREvent_t_Packed pEvent, uint uncbVREvent);
 
@@ -2474,8 +2477,8 @@ namespace Valve.VR
             return result;
         }
 
-// This is a terrible hack to workaround the fact that VRControllerState_t and VREvent_t were
-// originally mis-compiled with the wrong packing for Linux and OSX.
+        // This is a terrible hack to workaround the fact that VRControllerState_t and VREvent_t were
+        // originally mis-compiled with the wrong packing for Linux and OSX.
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         internal delegate bool _GetControllerStatePacked(uint unControllerDeviceIndex,
             ref VRControllerState_t_Packed pControllerState, uint unControllerStateSize);
@@ -2510,8 +2513,8 @@ namespace Valve.VR
             return result;
         }
 
-// This is a terrible hack to workaround the fact that VRControllerState_t and VREvent_t were
-// originally mis-compiled with the wrong packing for Linux and OSX.
+        // This is a terrible hack to workaround the fact that VRControllerState_t and VREvent_t were
+        // originally mis-compiled with the wrong packing for Linux and OSX.
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         internal delegate bool _GetControllerStateWithPosePacked(ETrackingUniverseOrigin eOrigin,
             uint unControllerDeviceIndex, ref VRControllerState_t_Packed pControllerState, uint unControllerStateSize,
@@ -3883,8 +3886,8 @@ namespace Valve.VR
             return result;
         }
 
-// This is a terrible hack to workaround the fact that VRControllerState_t and VREvent_t were
-// originally mis-compiled with the wrong packing for Linux and OSX.
+        // This is a terrible hack to workaround the fact that VRControllerState_t and VREvent_t were
+        // originally mis-compiled with the wrong packing for Linux and OSX.
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         internal delegate bool _PollNextOverlayEventPacked(ulong ulOverlayHandle, ref VREvent_t_Packed pEvent,
             uint uncbVREvent);
@@ -4383,8 +4386,8 @@ namespace Valve.VR
             return result;
         }
 
-// This is a terrible hack to workaround the fact that VRControllerState_t and VREvent_t were
-// originally mis-compiled with the wrong packing for Linux and OSX.
+        // This is a terrible hack to workaround the fact that VRControllerState_t and VREvent_t were
+        // originally mis-compiled with the wrong packing for Linux and OSX.
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         internal delegate bool _GetComponentStatePacked(IntPtr pchRenderModelName, IntPtr pchComponentName,
             ref VRControllerState_t_Packed pControllerState, ref RenderModel_ControllerMode_State_t pState,
@@ -7359,7 +7362,7 @@ namespace Valve.VR
         public VREvent_Data_t data;
     }
 
-// This structure is for backwards binary compatibility on Linux and OSX only
+    // This structure is for backwards binary compatibility on Linux and OSX only
     [StructLayout(LayoutKind.Sequential, Pack = 4)]
     public struct VREvent_t_Packed
     {
@@ -7420,7 +7423,7 @@ namespace Valve.VR
         public VRControllerAxis_t rAxis4;
     }
 
-// This structure is for backwards binary compatibility on Linux and OSX only
+    // This structure is for backwards binary compatibility on Linux and OSX only
     [StructLayout(LayoutKind.Sequential, Pack = 4)]
     public struct VRControllerState_t_Packed
     {
@@ -7668,7 +7671,7 @@ namespace Valve.VR
         public ushort unMipLevels;
     }
 
-// This structure is for backwards binary compatibility on Linux and OSX only
+    // This structure is for backwards binary compatibility on Linux and OSX only
     [StructLayout(LayoutKind.Sequential, Pack = 4)]
     public struct RenderModel_TextureMap_t_Packed
     {
@@ -7707,7 +7710,7 @@ namespace Valve.VR
         public int diffuseTextureId;
     }
 
-// This structure is for backwards binary compatibility on Linux and OSX only
+    // This structure is for backwards binary compatibility on Linux and OSX only
     [StructLayout(LayoutKind.Sequential, Pack = 4)]
     public struct RenderModel_t_Packed
     {

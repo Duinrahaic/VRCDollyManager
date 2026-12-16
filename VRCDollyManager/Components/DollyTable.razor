@@ -2,65 +2,55 @@
 @using System.Text.Json.Serialization
 @using VRCDollyManager.Extensions
 @using VRCDollyManager.Models
+@implements IDisposable
 @using VRCDollyManager.Services
 @inject DollyFileWatcherService DollyService
 @inject IJSRuntime JS
+@inject ILogger<DollyTable> Logger
 
 
 
-<div class="table-wrapper">
-    <table>
-        <thead>
-        <tr>
-            <th class="padded-cell">
-            </th>
-            <th class="name">
-                <div class="th-container">
-                    <Blazicon Svg="Lucide.Video"/>
-                    Dolly (@_dollyCount)
-                </div>
-            </th>
-            <th style="padding: 0; padding-right: 8px;">
-                <div class="th-container" style="justify-content: end;">
-                    <button disabled="@(_selectedDolly == null)" @onclick="OpenEdit" style="padding:4px;">
-                        <Blazicon Svg="Lucide.Pencil" />
-                        Edit
-                    </button>
-                    <button disabled="@(_selectedDolly == null)" @onclick="DeleteDolly" style="padding:4px;">
-                        <Blazicon Svg="Lucide.Trash"/>
-                        Delete
-                    </button>
-                    @*<button disabled="@(_selectedDolly == null)" @onclick="AddToDirector" style="padding:4px;">
-                        <Blazicon Svg="Lucide.ListPlus"/>
-                        Queue
-                    </button>*@
-                </div>
-            </th>
-        </tr>
-        </thead>
-    </table>
+<div class="table-header">
+    <h2>Dollies (@FilteredDollies.Count())</h2>
+    <button class="quiet" disabled="@(_selectedDolly == null)" @onclick="OpenEdit">
+        <Blazicon Svg="Lucide.Pencil" />
+        Edit
+    </button>
+    <button class="@(_confirmDelete ? "danger" : "quiet") delete" disabled="@(_selectedDolly == null)" @onclick="DeleteDolly">
+        <Blazicon Svg="Lucide.Trash"/>
+        @(_confirmDelete ? "Confirm" : "Delete")
+    </button>
+    <button class="quiet" disabled="@(_selectedDolly == null)" @onclick="AddToDirector">
+        <Blazicon Svg="Lucide.ListPlus"/>
+        Queue
+    </button>
 </div>
 <div class="table-body">
     <table>
         <tbody>
         <Virtualize @ref="_virtualizeRef" ItemsProvider="LoadDollyData" ItemSize="40">
             <ItemContent Context="dolly">
-                <DollyRowItem Dolly="dolly" Selected="_selectedDolly == dolly" OnSelect="OnSelect"/>
+                <DollyRowItem Dolly="dolly" Selected="_selectedDolly?.Name == dolly.Name" OnSelect="OnSelect"/>
             </ItemContent>
+            <EmptyContent>
+                <tr class="empty">
+                    <td>@(string.IsNullOrWhiteSpace(_filter) ? "Drop a dolly file here" : "No matches")</td>
+                </tr>
+            </EmptyContent>
         </Virtualize>
         </tbody>
     </table>
 </div>
 
 
-<Modal @ref="Edit" Title="Edit Dolly" OnClose="((r) =>  RefreshTable() )" Size="ModalSize.Large">
+<Modal @ref="Edit" Title="Edit dolly" OnClose="((r) =>  RefreshTable() )" Size="ModalSize.Medium">
     <ChildContent>
         <DollyForm DollyModel="_selectedDolly"/>
     </ChildContent>
     <FooterContent>
-        <button disabled="@(_selectedDolly == null)"  style="margin-right: auto;"  @onclick="Copy" @onmouseleave="ResetClipboardText">
+        <button class="quiet copy" disabled="@(_selectedDolly == null)" @onclick="Copy" @onmouseleave="ResetClipboardText">
             <Blazicon Svg="@(Lucide.Clipboard)"/>
-            <span style="width: @(GetMaxClipboardTextLength())ch;">@GetClipboardText()</span>
+            @_clipboardText
         </button>
         <button form="dollyForm" @onclick="UpdateEditDolly">
             <Blazicon Svg="Lucide.Save"/>
@@ -85,7 +75,6 @@
     private Modal? Edit { get; set; } = null!;
 
     private Virtualize<Dolly>? _virtualizeRef;
-    private uint _dollyCount = 0;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -97,7 +86,8 @@
  
     private void OnSelect(Dolly dolly)
     {
-        _selectedDolly = _selectedDolly == dolly ? null : dolly;
+        DisarmDelete();
+        _selectedDolly = _selectedDolly?.Name == dolly.Name ? null : dolly;
         SelectedDollyChanged.InvokeAsync(_selectedDolly);
     }
     private void AddToDirector()
@@ -113,20 +103,20 @@
     }
 
 
-    private async ValueTask<ItemsProviderResult<Dolly>> LoadDollyData(ItemsProviderRequest request)
+    private IEnumerable<Dolly> FilteredDollies => string.IsNullOrWhiteSpace(_filter)
+        ? _dollies
+        : _dollies.Where(dolly =>
+            (!string.IsNullOrEmpty(dolly.Name) &&
+             dolly.Name.Contains(_filter, StringComparison.OrdinalIgnoreCase)) ||
+            (!string.IsNullOrEmpty(dolly.Alias) &&
+             dolly.Alias.Contains(_filter, StringComparison.OrdinalIgnoreCase)) ||
+            dolly.Tags.Any(tag => tag.Contains(_filter, StringComparison.OrdinalIgnoreCase)));
+
+    private ValueTask<ItemsProviderResult<Dolly>> LoadDollyData(ItemsProviderRequest request)
     {
-        var query = _dollies.AsQueryable();
-        await Task.CompletedTask;
-        if (!string.IsNullOrWhiteSpace(_filter))
-            query = query.Where(dolly =>
-                (!string.IsNullOrEmpty(dolly.Name) &&
-                 dolly.Name.Contains(_filter, StringComparison.OrdinalIgnoreCase)) ||
-                (!string.IsNullOrEmpty(dolly.Alias) &&
-                 dolly.Alias.Contains(_filter, StringComparison.OrdinalIgnoreCase)) ||
-                dolly.Tags.Any(tag => tag.Contains(_filter, StringComparison.OrdinalIgnoreCase)));
-        _dollyCount = (uint)query.Count(); // Get the total filtered count
-        var filteredItems = query.Skip(request.StartIndex).Take(request.Count).ToList();
-        return new ItemsProviderResult<Dolly>(filteredItems, query.Count());
+        var dollies = FilteredDollies.ToList();
+        var page = dollies.Skip(request.StartIndex).Take(request.Count);
+        return ValueTask.FromResult(new ItemsProviderResult<Dolly>(page, dollies.Count));
     }
 
     private async Task OnFilterUpdate(string filter)
@@ -140,12 +130,47 @@
         if(_selectedDolly == null) return;
         Edit?.OpenModal();
     }    
-    private void DeleteDolly()
+
+    private bool _confirmDelete;
+    private CancellationTokenSource? _confirmTimeout;
+
+    private async Task DeleteDolly()
     {
         if (_selectedDolly == null) return;
-        DollyService.RemoveDollyAsync(_selectedDolly.Name);
+        if (!_confirmDelete)
+        {
+            _confirmDelete = true;
+            _confirmTimeout = new CancellationTokenSource();
+            _ = DisarmDeleteAsync(_confirmTimeout.Token);
+            return;
+        }
+
+        DisarmDelete();
+        var name = _selectedDolly.Name;
+        _selectedDolly = null;
+        await DollyService.DeleteDollyAsync(name);
         CloseEdit();
     }
+
+    private void DisarmDelete()
+    {
+        _confirmTimeout?.Cancel();
+        _confirmDelete = false;
+    }
+
+    private async Task DisarmDeleteAsync(CancellationToken token)
+    {
+        try { await Task.Delay(TimeSpan.FromSeconds(5), token); }
+        catch (OperationCanceledException) { return; }
+        await InvokeAsync(() =>
+        {
+            if (token.IsCancellationRequested) return;
+            _confirmDelete = false;
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose() => _confirmTimeout?.Cancel();
     
     private void UpdateEditDolly()
     {
@@ -160,48 +185,33 @@
         SelectedDollyChanged.InvokeAsync(_selectedDolly);
     }
  
-    private bool _clipboardPressed = false;
-    private const string ClipboardText = "Copy To Clipboard";
-    private const string ClipboardTextPressed = "Copied To Clipboard!";
+    private const string ClipboardText = "Copy";
+    private const string ClipboardTextCopied = "Copied";
+    private const string ClipboardTextFailed = "Copy failed";
+    private string _clipboardText = ClipboardText;
 
-    private int GetMaxClipboardTextLength()
-    {
-        return Math.Max(ClipboardText.Length, ClipboardTextPressed.Length);
-    }
- 
-    private string GetClipboardText()
-    {
-        if (_clipboardPressed)
-        {   
-            return ClipboardTextPressed;
-        }
-        else
-        {
-            return ClipboardText;
-        }
-    }
-    
     private void Copy()
     {
         if(_selectedDolly == null) return;
-        _clipboardPressed = true;
-        var copy = _selectedDolly.Clone();
-        var keyframes = _selectedDolly.GetCameraKeyFrames() ?? new List<CameraKeyFrame>();
-        copy.KeyFrames = keyframes;
-        var data = JsonSerializer.Serialize(copy, new JsonSerializerOptions
-        {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            WriteIndented = true,
-            PropertyNameCaseInsensitive = true,
-            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
-        });
         try
         {
+            var copy = _selectedDolly.Clone();
+            var keyframes = _selectedDolly.GetCameraKeyFrames() ?? new List<CameraKeyFrame>();
+            copy.KeyFrames = keyframes;
+            var data = JsonSerializer.Serialize(copy, new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                WriteIndented = true,
+                PropertyNameCaseInsensitive = true,
+                DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+            });
             BrowserHelper.CopyToClipboard("VRCDolly.json", data);
+            _clipboardText = ClipboardTextCopied;
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            Logger.LogError(ex, "Failed to copy {Name}", _selectedDolly.Name);
+            _clipboardText = ClipboardTextFailed;
         }
         StateHasChanged();
     }
@@ -209,7 +219,7 @@
     private async void ResetClipboardText()
     {
         await Task.Delay(750);
-        _clipboardPressed = false;
+        _clipboardText = ClipboardText;
         StateHasChanged();
     }
 

@@ -10,20 +10,9 @@
     </div>
 
 </div>
-<div class="dolly-renderer-path-details">
-    <div class="dolly-renderer-path-detail">
-        <label>Tags:</label>
-        <div> @_tagCount </div>
-    </div>
-    <div class="dolly-renderer-path-detail">
-        <label>Paths:</label>
-        <div> @_pathCount </div>
-    </div>
-</div>
-
-@if(_pathCount > 0)
+@if (_pathClasses.Count > 0)
 {
-    <div class="dolly-renderer-path-details right">
+    <div class="dolly-renderer-path-details">
         @foreach(var pathClass in _pathClasses)
         {
             <div class="dolly-renderer-path-indicator">
@@ -36,9 +25,6 @@
 
 
 @code {
-    uint _pathCount = 0;
-    uint _tagCount = 0;
-    uint _duration = 0; // Seconds
     List<string> _pathClasses = new List<string>();
     
 
@@ -58,56 +44,18 @@
         }
     }
     
-    private string GetFormattedTime(double seconds)
-    {
-        var timeSpan = TimeSpan.FromSeconds(seconds);
-        return $"{timeSpan.Hours:D2}:{timeSpan.Minutes:D2}:{timeSpan.Seconds:D2}";
-    }
-    
     public async Task LoadDollyPath(Dolly dolly)
     {
-        //Tags = dolly.Tags;
-        StateHasChanged();
         var keyframes = dolly.GetCameraKeyFrames() ?? new List<CameraKeyFrame>();
-        _pathCount = (uint)keyframes.DistinctBy(x=> x.PathIndex).Count();
-        _tagCount = (uint)dolly.Tags.Count();
-        _duration = 0;
-        List<double> durations = new List<double>();
-         
+        _pathClasses = GetPathClasses((uint)keyframes.DistinctBy(x => x.PathIndex).Count());
+        StateHasChanged();
 
-        
-        var grouped = keyframes.CalculateTravelDurations();
-
-        foreach (var pathGroup in grouped)
+        if (keyframes.Count < 2)
         {
-            Console.WriteLine($"PathIndex = {pathGroup.Key}");
-            foreach (var kf in pathGroup.Value)
-            {
-                Console.WriteLine(
-                    $"  Index {kf.Index}: dist={kf.DistanceFromPrevious:F3}, " +
-                    $"travelTime={kf.TravelDuration:F3}s"
-                );
-            }
-            var pathDuration = pathGroup.Value.Sum(x => x.TravelDuration);
-            durations.Add(pathDuration);
-        }
-        
-        
-        
-        _duration = (uint)durations.Max();
-        _pathClasses = GetPathClasses(_pathCount);
-        
-        
-        
-        if (!keyframes.Any() || keyframes.Count < 2)
-        {
-            Console.WriteLine("Error: No keyframes provided.");
             await ClearScene();
             return;
         }
 
-        var groups = keyframes.GroupBy(x => x.PathIndex).ToDictionary(x=> x.Key, x => x.ToList());
-        
         var options = new JsonSerializerOptions
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase, // Change to CamelCase for JS compatibility
@@ -154,9 +102,6 @@
 
     public async Task ClearScene()
     {
-        _pathCount = 0;
-        _tagCount = 0;
-        _duration = 0;
         _pathClasses.Clear();
         StateHasChanged();
         await JS.InvokeVoidAsync("ThreeInterop.clearScene");

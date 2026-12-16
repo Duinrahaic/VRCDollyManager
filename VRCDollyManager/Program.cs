@@ -1,5 +1,4 @@
-﻿using System.Diagnostics;
-using Velopack;
+﻿using Velopack;
 using VRCDollyManager.Extensions;
 using VRCDollyManager.Models;
 using VRCDollyManager.Services;
@@ -21,8 +20,8 @@ internal class Program
         var globalMutex = new Mutex(true, @"Local\VDM.exe", out var mutexSuccess);
         if (!mutexSuccess)
         {
-            Debug.Print("App is already running. Quitting...");
             globalMutex.Close();
+            RunningInstance.BringToFront();
             return;
         }
 

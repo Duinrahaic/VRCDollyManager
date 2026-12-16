@@ -1,8 +1,7 @@
-﻿<div class="settings-context-item @(OptionSelectedCss())"
-     @onclick="OnClick">
+﻿<button class="settings-context-item @(OptionSelectedCss())" @onclick="OnClick">
     <Blazicon Svg="@Icon" />
-    <label>@Label</label>
-</div>
+    @Label
+</button>
 @code {
     [Parameter]
     public required SettingsOptions Option { get; set; } 

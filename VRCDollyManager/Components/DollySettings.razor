@@ -1,11 +1,8 @@
-﻿@using System.Reflection
-@using System.Timers
-@using VRCDollyManager.Components.Modals.Settings
+﻿@using VRCDollyManager.Components.Modals.Settings
 @using VRCDollyManager.Extensions
 @using VRCDollyManager.Services
-@using VRCDollyManager.Services.OSC
+@using VRCDollyManager.Services.Logger
 @inject DollyFileWatcherService DollyService
-@implements IDisposable
 
 <div class="settings-group">
     <div class="settings-group-label">
@@ -21,34 +18,22 @@
         </div>
         <UpdateSettingsItems/>
         <div class="settings-item">
-            <label>Dolly Count</label>
-            <div class="value">
-                @_dollyCount
-            </div>
+            <label>Data folder</label>
+            <button class="quiet" @onclick="OpenDollyFolder"> <Blazicon Svg="Lucide.Folder"/> Open </button>
         </div>
         <div class="settings-item">
-            <label>Data Folder</label>
-            <button @onclick="OpenDollyFolder"> <Blazicon Svg="Lucide.Folder"/> Open Folder </button>
+            <label>Logs folder</label>
+            <button class="quiet" @onclick="AppLog.OpenFolder"> <Blazicon Svg="Lucide.Folder"/> Open </button>
         </div>
         <div class="settings-item">
-            <label>Github</label>
-            <button @onclick="OpenGithub"> <Blazicon Svg="Lucide.Github"/> Open Github </button>
+            <label>GitHub</label>
+            <button class="quiet" @onclick="OpenGithub"> <Blazicon Svg="Lucide.Github"/> Open </button>
         </div>
     </div>
 </div>
 
 @code
 {
-    private int _dollyCount = 0;
-    System.Timers.Timer _timer = new(1000);
-
-    protected override async Task OnInitializedAsync()
-    {
-        await Refresh();
-        _timer.Elapsed += TimerOnElapsed;
-        _timer.Start();
-    }
-
     private void OpenDollyFolder()
     {
         DollyExtensions.OpenDollyFolder();
@@ -58,25 +43,5 @@
     {
         string url = "https://github.com/Duinrahaic/VRCDollyManager";
         BrowserHelper.OpenUrl(url);
-    }
-    
-    private async Task Refresh()
-    {
-        _dollyCount = (await DollyService.GetAllDolliesAsync()).Count;
-        
-    }
-
-    
-    private async void TimerOnElapsed(object? sender, ElapsedEventArgs e)
-    {
-        await Refresh();
-        await InvokeAsync(StateHasChanged);
-    }
-    
- 
-
-    public void Dispose()
-    {        
-        _timer.Dispose();
     }
 }

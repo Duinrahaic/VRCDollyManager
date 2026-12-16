@@ -1,8 +1,6 @@
 ﻿<div class="settings-toggle-switch-container">
-    <label class="settings-toggle-switch-label">@Label</label>
-    <div class="settings-toggle-switch-input">
-        <input type="checkbox" checked="@Value" disabled="@(Disabled)" @onclick:preventDefault  @onclick="OnClick" />
-    </div>
+    @Label
+    <input type="checkbox" role="switch" checked="@Value" disabled="@(Disabled)" @onclick:preventDefault  @onclick="OnClick" />
 </div>
 
 @code {

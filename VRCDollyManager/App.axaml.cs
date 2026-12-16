@@ -7,6 +7,7 @@ using Serilog;
 using VRCDollyManager.Client.ViewModels;
 using VRCDollyManager.Client.Views;
 using VRCDollyManager.Extensions;
+using VRCDollyManager.Services.Logger;
 using Application = Avalonia.Application;
 
 namespace VRCDollyManager;
@@ -59,32 +60,26 @@ public class App : Application, IDisposable
 
     internal static void RunAvaloniaAppWithHosting(string[] args, Func<AppBuilder> buildAvaloniaApp)
     {
-        var appBuilder = Host.CreateApplicationBuilder(args);
-        appBuilder.Services.AddWindowsFormsBlazorWebView();
-        appBuilder.Services.AddBlazorWebViewDeveloperTools();
- 
+        AppLog.Start(args);
 
         try
         {
-  
+            var appBuilder = Host.CreateApplicationBuilder(args);
+            appBuilder.Services.AddWindowsFormsBlazorWebView();
+            appBuilder.Services.AddBlazorWebViewDeveloperTools();
             appBuilder.Logging
                 .ClearProviders()
-                .AddSerilog( new LoggerConfiguration()
-                .MinimumLevel.Debug()
-                .MinimumLevel.Override("Microsoft", Serilog.Events.LogEventLevel.Information)
-                .Enrich.FromLogContext()
-                .CreateLogger());   
+                .AddSerilog();
             appBuilder.Services.RegisterServices();
             AppHost = appBuilder.BuildApp();
             AppHost.Start();
             buildAvaloniaApp().StartWithClassicDesktopLifetime(args);
-            
         }
         catch (Exception ex)
         {
+            AppLog.Crash(ex);
             MessageBox.Show(ex.ToString(), "VDM Fatal Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            Console.WriteLine(ex);
-            Environment.Exit(0);
+            Environment.Exit(1);
         }
     }
 }

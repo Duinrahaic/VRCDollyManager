@@ -3,8 +3,10 @@
 @using VRCDollyManager.Services
 @inject IJSRuntime JS
 @inject DollyFileWatcherService DollyService
+@inject NotificationService Notifications
+@inject ILogger<FileDropZoneWatcher> Logger
 <div class="app-fileDrop" id="fileDrop">
-    
+    Drop to import
 </div>
 @code{
  
@@ -19,21 +21,22 @@
     }
 
     [JSInvokable]
-    public async Task OnFileDropped(string fileContent)    {
+    public async Task OnFileDropped(string fileName, string? fileContent)
+    {
         try
         {
+            if (fileContent == null) throw new IOException("The file could not be read.");
             var dolly = System.Text.Json.JsonSerializer.Deserialize<Dolly>(fileContent, new JsonSerializerOptions()
             {
                  PropertyNameCaseInsensitive = true,
             });
-            if (dolly != null)
-            {
-                await DollyService.ImportDollyFile(dolly);
-            }
+            if (dolly == null) throw new JsonException("The file holds no dolly.");
+            await DollyService.ImportDollyFile(dolly);
         }
-        catch
+        catch (Exception ex)
         {
-            // ignored
+            Logger.LogError(ex, "Failed to import {FileName}", fileName);
+            Notifications.ShowNotification($"Couldn't import {fileName}", Lucide.CircleAlert, NotificationType.Error);
         }
         await InvokeAsync(StateHasChanged);
     }
