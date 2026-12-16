@@ -51,11 +51,9 @@
         </Content>
     </ItemGroup>
     <ItemGroup>
-        <PackageReference Include="Blazicons.FontAwesome" Version="2.3.29" />
         <PackageReference Include="Blazicons.Lucide" Version="1.5.16"/>
         <PackageReference Include="Blazored.LocalStorage" Version="4.5.0"/>
         <PackageReference Include="Dapper" Version="2.1.66"/>
-        <PackageReference Include="Lucide.Blazor.Net" Version="1.1.1"/>
         <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="8.0.10"/>
         <PackageReference Include="Microsoft.AspNetCore.Components.WebView" Version="8.0.10"/>
         <PackageReference Include="Microsoft.AspNetCore.Components.WebView.WindowsForms" Version="8.0.91"/>

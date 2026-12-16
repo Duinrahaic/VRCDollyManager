@@ -10,7 +10,8 @@
   min-height: 0;
   border-radius: 8px;
   overflow: hidden;
-  width: 80%;
+  flex: 3 1 0;
+  min-width: 0;
 }
 
 .table-header
@@ -18,9 +19,10 @@
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  gap: 8px;
-  height: 40px;
-  padding: 0 8px 0 16px;
+  gap: 0.25rem;
+  box-sizing: border-box;
+  height: $bar-height;
+  padding: 0 0.25rem 0 0.75rem;
   border-bottom: 1px solid $background;
   user-select: none;
 
@@ -28,13 +30,14 @@
   {
     flex-grow: 1;
     margin: 0;
-    font-size: 16px;
+    font-size: $text-title;
+    white-space: nowrap;
   }
 
   // Keeps its width when the text changes to Confirm.
   .delete
   {
-    min-width: 92px;
+    min-width: 6.25rem;
   }
 }
 
@@ -42,7 +45,8 @@
 {
   overflow-anchor: none;
   overflow-y: auto;
-  height: Calc(100vh - 140px);
+  flex: 1 1 0;
+  font-size: $text;
 
   table
   {
@@ -53,7 +57,7 @@
 
   tr
   {
-    height: 40px; // Matches the list's ItemSize
+    height: $row-height; // The list's ItemSize is this at a 16px root
     cursor: pointer;
     transition: background-color 0.2s ease-in-out;
 
@@ -78,7 +82,7 @@
 
   td
   {
-    padding: 0 16px;
+    padding: 0 0.75rem;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

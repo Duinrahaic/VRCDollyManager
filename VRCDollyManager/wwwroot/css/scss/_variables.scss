@@ -13,6 +13,30 @@ $control-hover: lighten($surface, 15%);
 $selected: rgba($primary, 0.3);
 $muted: rgba($on-surface, 0.5);
 
+// Sizes. They follow the root font size, which grows with the window (see _frame.scss).
+$text: 0.875rem;
+$text-title: 1rem;
+$text-small: 0.75rem;
+$icon: 1.25rem;
+$icon-small: 1rem; // Next to a button's text
+$control-height: 1.75rem; // Buttons and fields inside a panel
+$bar-height: 2.25rem; // Top and bottom bars, panel headers and settings rows
+$row-height: 2rem;
+$gap: 0.5rem;
+
+// A square button that holds only an icon
+@mixin icon-button
+{
+  width: $control-height;
+  padding: 0;
+
+  svg
+  {
+    width: $icon;
+    height: $icon;
+  }
+}
+
 @mixin error
 {
   background-color: darken($danger, 15%);

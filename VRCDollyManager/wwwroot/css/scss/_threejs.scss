@@ -19,9 +19,9 @@
   position: absolute;
   bottom: 0;
   right: 0;
-  padding: 4px 8px;
+  padding: 0.25rem 0.5rem;
   display: flex;
-  gap: 8px;
+  gap: $gap;
   flex-direction: column;
   user-select: none;
   color: $on-surface;
@@ -36,8 +36,8 @@
 	flex-direction: row;
 	align-items: center;
 	justify-content: space-between;
-	gap: 8px;
-	font-size: 12px;
+	gap: $gap;
+	font-size: $text-small;
 	font-weight: lighter;
 	flex-grow: 1;
 	
@@ -47,8 +47,8 @@
 	}
 	
 	.path-indicator{
-	  height: 12px;
-	  width: 12px;
+	  height: 0.75rem;
+	  width: 0.75rem;
 	  border-radius: 50%;
 	  background: grey;
 	  
