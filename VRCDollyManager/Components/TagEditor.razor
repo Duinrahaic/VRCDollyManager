@@ -2,30 +2,60 @@
 @using VRCDollyManager.Services
 @inject DollyFileWatcherService DollyService
 
-<div class="tags">
-    @foreach (var tag in Dolly.Tags)
+<section class="panel tag-editor" aria-label="Tags">
+    <input placeholder="Add a tag" aria-label="Add a tag" autocomplete="off" @ref="_input" @bind="_newTag" @bind:event="oninput" @onkeydown="HandleKey"/>
+    @if (Dolly.Tags.Count > 0 || OtherTags.Count > 0)
     {
-        <span class="tag">
-            <span title="@tag">@tag</span>
-            <button class="ghost" title="Remove @tag" aria-label="Remove @tag" @onclick="() => RemoveTag(tag)">
-                <Blazicon Svg="Lucide.X"/>
-            </button>
-        </span>
+        <div class="tags">
+            @foreach (var tag in Dolly.Tags)
+            {
+                <button @key="tag" class="on" title="Remove @tag" aria-label="Remove @tag" @onclick="() => RemoveTag(tag)">
+                    <span>@tag</span>
+                    <Blazicon Svg="Lucide.X"/>
+                </button>
+            }
+            @foreach (var tag in OtherTags)
+            {
+                <button @key="tag" title="Add @tag" aria-label="Add @tag" @onclick="() => AddTag(tag)">
+                    <span>@tag</span>
+                    <Blazicon Svg="Lucide.Plus"/>
+                </button>
+            }
+        </div>
     }
-    <input placeholder="Add a tag" aria-label="Add a tag" autocomplete="off" @bind="_newTag" @bind:event="oninput" @onkeydown="HandleKey"/>
-</div>
+</section>
 
 @code {
+    private ElementReference _input;
     private string _newTag = string.Empty;
 
     [Parameter] public required Dolly Dolly { get; set; }
+    [Parameter] public IEnumerable<string> KnownTags { get; set; } = [];
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    // The ones this dolly doesn't have, narrowed down while typing
+    private List<string> OtherTags => KnownTags
+        .Except(Dolly.Tags, StringComparer.OrdinalIgnoreCase)
+        .Where(tag => tag.Contains(_newTag.Trim(), StringComparison.OrdinalIgnoreCase))
+        .Order(StringComparer.OrdinalIgnoreCase)
+        .ToList();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender) await _input.FocusAsync();
+    }
 
     private async Task HandleKey(KeyboardEventArgs e)
     {
-        var tag = _newTag.Trim();
-        if (e.Key != "Enter" || tag.Length == 0) return;
+        if (e.Key == "Escape") await OnClose.InvokeAsync();
+        if (e.Key != "Enter" || _newTag.Trim() is not { Length: > 0 } tag) return;
 
         _newTag = string.Empty;
+        await AddTag(OtherTags.Find(t => t.Equals(tag, StringComparison.OrdinalIgnoreCase)) ?? tag);
+    }
+
+    private async Task AddTag(string tag)
+    {
         if (Dolly.Tags.Contains(tag, StringComparer.OrdinalIgnoreCase)) return;
         Dolly.Tags.Add(tag);
         await DollyService.UpdateDollyAsync(Dolly);

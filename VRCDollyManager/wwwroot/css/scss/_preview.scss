@@ -29,7 +29,7 @@ $path-colors: #9B54FD, #ff2614, #0C51FF, #40f12a; // The same as in threeInterop
   display: flex;
   justify-content: center;
   gap: 0.75rem;
-  padding-top: $edge;
+  padding-top: $edge * 2 + $bar-height; // Below the selected dolly's bar
 
   span
   {

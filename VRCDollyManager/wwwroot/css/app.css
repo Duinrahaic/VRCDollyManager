@@ -148,11 +148,20 @@ svg {
   white-space: nowrap;
 }
 
+@container (max-width: 36rem) {
+  .playback .load {
+    width: 1.875rem;
+    padding: 0;
+  }
+  .playback .load span {
+    display: none;
+  }
+}
 @container (max-width: 25rem) {
   .playback {
     flex-wrap: wrap;
     justify-content: center;
-    width: 15.5rem;
+    width: 17.75rem;
   }
   .playback .now {
     order: -1;
@@ -316,46 +325,6 @@ input::placeholder {
   box-shadow: 0 1px #9b54fd;
 }
 
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3125rem;
-  max-height: 8rem;
-  padding: 0.4375rem 0.4375rem 0;
-  overflow-y: auto;
-}
-.tags .tag {
-  display: flex;
-  align-items: center;
-  max-width: 100%;
-  height: 1.6875rem;
-  padding: 0 0.125rem 0 0.625rem;
-  background: #353535;
-  border-radius: 0.5rem;
-}
-.tags .tag span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tags .tag button {
-  width: 1.4375rem;
-  height: 1.4375rem;
-  padding: 0;
-}
-.tags .tag button svg {
-  width: 0.875rem;
-  height: 0.875rem;
-}
-.tags .tag button:hover {
-  background: #444444;
-}
-.tags input {
-  flex: 1 1 5.5rem;
-  width: 5.5rem;
-  height: 1.6875rem;
-}
-
 .list {
   flex: 1 1 0;
   min-height: 0;
@@ -517,7 +486,7 @@ input::placeholder {
   display: flex;
   justify-content: center;
   gap: 0.75rem;
-  padding-top: 0.75rem;
+  padding-top: 4.25rem;
 }
 .path-legend span {
   display: flex;
@@ -541,6 +510,71 @@ input::placeholder {
 }
 .path-legend .path-4::after {
   background: #40f12a;
+}
+
+.selection-area {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: var(--view-left);
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  pointer-events: none;
+}
+.selection-area > * {
+  max-width: 100%;
+  pointer-events: auto;
+}
+.selection-area .name {
+  flex-shrink: 1;
+  min-width: 0;
+}
+.selection-area .name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.selection-area .bar input {
+  width: 14rem;
+}
+
+.tag-editor {
+  flex-direction: column;
+  gap: 0.4375rem;
+  width: 20rem;
+  padding: 0.4375rem;
+}
+.tag-editor input {
+  flex: none;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3125rem;
+  max-height: 9rem;
+  overflow-y: auto;
+}
+.tags button {
+  max-width: 100%;
+  height: 1.6875rem;
+  padding: 0 0.4375rem 0 0.625rem;
+  font-weight: 500;
+}
+.tags button svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.tags button:not(.on) {
+  color: rgba(255, 255, 255, 0.62);
+}
+.tags button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .settings {

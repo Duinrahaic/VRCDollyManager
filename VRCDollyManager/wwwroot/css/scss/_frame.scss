@@ -180,6 +180,21 @@ svg
   }
 }
 
+// Only the icon where the name needs the room
+@container (max-width: 36rem)
+{
+  .playback .load
+  {
+    width: $control-height;
+    padding: 0;
+
+    span
+    {
+      display: none;
+    }
+  }
+}
+
 // Too narrow for one line: the name goes above the buttons
 @container (max-width: 25rem)
 {
@@ -187,7 +202,7 @@ svg
   {
     flex-wrap: wrap;
     justify-content: center;
-    width: 15.5rem;
+    width: 17.75rem;
 
     .now
     {

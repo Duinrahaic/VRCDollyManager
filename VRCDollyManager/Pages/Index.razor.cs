@@ -1,5 +1,6 @@
 using Blazicons;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
 using VRCDollyManager.Components;
 using VRCDollyManager.Models;
 using VRCDollyManager.Services;
@@ -17,9 +18,12 @@ public partial class Index : ComponentBase, IDisposable
     private bool _delayDecPressed;
 
     private DirectorPanel Director { get; set; } = null!;
+    private SelectionBar Selection { get; set; } = null!;
     private SettingsModal Settings { get; set; } = null!;
 
     private Dolly? SelectedDolly => FindDolly(_selectedName);
+
+    private IEnumerable<string> KnownTags => _dollies.SelectMany(d => d.Tags).Distinct(StringComparer.OrdinalIgnoreCase);
 
     private string ConnectionLabel => OSC.IsConnected ? "VRChat is connected" : "VRChat isn't connected";
 
@@ -42,6 +46,12 @@ public partial class Index : ComponentBase, IDisposable
     private string IsOpen(SidePanel panel) => _panel == panel ? "true" : "false";
 
     private string GetPanelClass(SidePanel panel) => _panel == panel ? "on" : "";
+
+    private void OpenDollyMenu(Dolly dolly, MouseEventArgs e)
+    {
+        _selectedName = dolly.Name;
+        Selection.OpenMenuAt(e.ClientX, e.ClientY);
+    }
 
     private void OnPlayerStateChanged(object? sender, EventArgs e) => InvokeAsync(StateHasChanged);
 

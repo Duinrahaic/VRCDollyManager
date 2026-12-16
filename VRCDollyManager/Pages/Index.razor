@@ -41,16 +41,22 @@
 
     <section class="panel side @GetPanelClass(SidePanel.Dollies)" aria-label="Dollies">
         <DollyPanel Dollies="_dollies" SelectedDolly="SelectedDolly" SelectedDollyChanged="dolly => _selectedName = dolly?.Name"
-                    OnLoad="LoadDolly" OnQueue="dolly => Director.QueueAsync(dolly)" OnRefresh="RefreshAsync"
-                    OnSetHotkey="dolly => Settings.OpenAsync(dolly)"/>
+                    OnRefresh="RefreshAsync" OnOpenMenu="row => OpenDollyMenu(row.Dolly, row.Mouse)"/>
     </section>
     <section class="panel side @GetPanelClass(SidePanel.Director)" aria-label="Director">
         <DirectorPanel @ref="Director" CountChanged="count => _chainCount = count"/>
     </section>
 
+    <SelectionBar @ref="Selection" Dolly="SelectedDolly" KnownTags="KnownTags" OnLoad="LoadDolly" OnQueue="dolly => Director.QueueAsync(dolly)"
+                  OnSetHotkey="dolly => Settings.OpenAsync(dolly)" OnDelete="() => _selectedName = null"/>
+
     <div class="playback-area">
         <NotificationBar/>
         <div class="panel playback">
+            <button class="load" title="Load" aria-label="Load" disabled="@(!OSC.IsConnected || SelectedDolly == null)" @onclick="() => LoadDolly(SelectedDolly!)">
+                <Blazicon Svg="Lucide.MonitorDown"/>
+                <span>Load</span>
+            </button>
             @if (Player.IsPlaying)
             {
                 <button class="primary" @onclick="Stop">

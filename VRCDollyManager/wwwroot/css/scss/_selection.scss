@@ -1,0 +1,80 @@
+@import "variables";
+
+// The selected dolly, at the top right
+.selection-area
+{
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: var(--view-left);
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  gap: $gap;
+  padding: $edge;
+  pointer-events: none;
+
+  > *
+  {
+    max-width: 100%;
+    pointer-events: auto;
+  }
+
+  .name
+  {
+    flex-shrink: 1;
+    min-width: 0;
+
+    span
+    {
+      @include ellipsis;
+    }
+  }
+
+  .bar input
+  {
+    width: 14rem;
+  }
+}
+
+.tag-editor
+{
+  flex-direction: column;
+  gap: 0.4375rem;
+  width: 20rem;
+  padding: 0.4375rem;
+
+  input
+  {
+    flex: none;
+  }
+}
+
+.tags
+{
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3125rem;
+  max-height: 9rem;
+  overflow-y: auto;
+
+  button
+  {
+    max-width: 100%;
+    height: 1.6875rem;
+    padding: 0 0.4375rem 0 0.625rem;
+    font-weight: 500;
+
+    @include icon-size(0.875rem);
+
+    &:not(.on)
+    {
+      color: $muted;
+    }
+
+    span
+    {
+      @include ellipsis;
+    }
+  }
+}

@@ -32,6 +32,7 @@ $radius-control: 0.5625rem; // Buttons, fields and rows
 $edge: 0.75rem; // From the window's edge, and between panels
 $rail-width: 3.0625rem;
 $side-width: 17rem;
+$bar-height: $control-height + 0.875rem;
 
 @mixin ellipsis
 {
