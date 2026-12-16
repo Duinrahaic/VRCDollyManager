@@ -23,8 +23,8 @@ public interface IKeypressWatcherService
     /// <summary>File names of the dollies that have a hotkey, oldest first.</summary>
     IEnumerable<string> Dollies { get; }
 
-    /// <summary>The hotkey as text, or null when there is none.</summary>
-    string? GetHotkey(HotkeyTarget target);
+    /// <summary>The names of the hotkey's keys, or null when there is none.</summary>
+    IReadOnlyList<string>? GetHotkey(HotkeyTarget target);
 
     /// <summary>Sets a hotkey, taking the keys from whatever used them before.</summary>
     void SetHotkey(HotkeyTarget target, Keys key, uint modifiers);
@@ -83,8 +83,8 @@ public class KeypressWatcherService : IKeypressWatcherService, IDisposable
 
     public IEnumerable<string> Dollies => _config.Bindings.Select(b => b.Target.Dolly).OfType<string>();
 
-    public string? GetHotkey(HotkeyTarget target) =>
-        _config.Bindings.Find(b => b.Target == target) is { } binding ? FormatHotkey(binding.Key, binding.Modifiers) : null;
+    public IReadOnlyList<string>? GetHotkey(HotkeyTarget target) =>
+        _config.Bindings.Find(b => b.Target == target) is { } binding ? GetKeyNames(binding.Key, binding.Modifiers) : null;
 
     public void SetHotkey(HotkeyTarget target, Keys key, uint modifiers)
     {
@@ -159,7 +159,7 @@ public class KeypressWatcherService : IKeypressWatcherService, IDisposable
     public const uint MOD_SHIFT   = 0x0004;
     public const uint MOD_WIN     = 0x0008;
     
-    public static string FormatHotkey(Keys key, uint modifiers)
+    public static IReadOnlyList<string> GetKeyNames(Keys key, uint modifiers)
     {
         var parts = new List<string>();
 
@@ -174,7 +174,7 @@ public class KeypressWatcherService : IKeypressWatcherService, IDisposable
         if (key != Keys.None)
             parts.Add(GetKeyName(key));
 
-        return string.Join("+", parts);
+        return parts;
     }
 
     private static string GetKeyName(Keys key)

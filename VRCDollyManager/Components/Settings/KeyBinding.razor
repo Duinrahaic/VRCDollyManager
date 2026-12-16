@@ -4,16 +4,37 @@
 @inject IKeypressWatcherService Hotkeys
 @implements IDisposable
 
+@{
+    var hotkey = Hotkeys.GetHotkey(Target);
+    var keys = _listening ? _preview : hotkey;
+}
 <div class="key-binding">
-    <button class="@(_listening ? "on" : Hotkey == null ? "unset" : "")" @ref="_button"
+    <button class="@(_listening ? "on" : "")" @ref="_button"
             @onclick="StartListening"
             @onblur="StopListening"
             @onkeycapture="HandleKeyDown"
             @onkeycapture:preventDefault="_listening"
             @onkeyup="HandleKeyUp">
-        @(_listening ? _preview ?? "Press a key" : Hotkey ?? "Set")
+        @if (Icon != null && keys is not { Count: > 2 })
+        {
+            <Blazicon Svg="@Icon"/>
+        }
+        <span class="label" data-tip="@Label">@Label</span>
+        @if (keys == null)
+        {
+            <span class="unset">@(_listening ? "Press a key" : "Set")</span>
+        }
+        else
+        {
+            <span class="keys @(keys.Count > 2 ? "small" : "")" data-tip="@(keys.Count > 2 ? string.Join("+", keys) : null)">
+                @foreach (var key in keys)
+                {
+                    <kbd>@key</kbd>
+                }
+            </span>
+        }
     </button>
-    @if (Hotkey != null && !_listening)
+    @if (hotkey != null && !_listening)
     {
         <button class="ghost icon" aria-label="Clear" @onclick="() => Hotkeys.ClearHotkey(Target)">
             <Blazicon Svg="Lucide.X"/>
@@ -28,19 +49,21 @@
     private ElementReference _button;
     private bool _listening;
     private bool _wasListening;
-    private string? _preview;
+    private IReadOnlyList<string>? _preview;
     private Keys _key;
     private uint _modifiers;
 
     [Parameter] public required HotkeyTarget Target { get; set; }
+
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+
+    [Parameter] public SvgIcon? Icon { get; set; }
 
     /// <summary>Turn on to wait for a key without a click.</summary>
     [Parameter] public bool Listening { get; set; }
 
     /// <summary>Raised when the user sets a key or gives up.</summary>
     [Parameter] public EventCallback OnDone { get; set; }
-
-    private string? Hotkey => Hotkeys.GetHotkey(Target);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -88,7 +111,7 @@
         var isModifier = key is Keys.ControlKey or Keys.ShiftKey or Keys.Menu;
         _key = isModifier ? Keys.None : key;
         _modifiers = modifiers;
-        _preview = KeypressWatcherService.FormatHotkey(_key, _modifiers);
+        _preview = KeypressWatcherService.GetKeyNames(_key, _modifiers);
     }
 
     // Saves on release, so that Space and Enter don't also click the button.

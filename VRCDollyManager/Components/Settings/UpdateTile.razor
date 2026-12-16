@@ -1,0 +1,60 @@
+@using VRCDollyManager.Models
+@using VRCDollyManager.Services
+@inject UpdateService Updates
+@inject DollyFileWatcherService DollyService
+@implements IDisposable
+
+@if (UpdateService.IsInstalled)
+{
+    <div class="tile">
+        <TileHeader Title="@Title" Status="@Status">
+            <Icon><Blazicon Svg="Lucide.CircleArrowUp"/></Icon>
+            <ChildContent>
+                @if (Updates.Status is UpdateStatus.Available or UpdateStatus.Ready)
+                {
+                    <button class="primary" @onclick="Updates.InstallAsync">Restart</button>
+                }
+                else
+                {
+                    <button @onclick="Updates.CheckAsync" disabled="@(Updates.Status is UpdateStatus.Checking or UpdateStatus.Downloading)">Check now</button>
+                }
+            </ChildContent>
+        </TileHeader>
+        <div class="split">
+            <SwitchRow Label="Automatic" Value="@Updates.AutoUpdate" ValueChanged="Updates.SetAutoUpdateAsync"/>
+            <div class="row">
+                <span>Channel</span>
+                <div class="segmented" role="group" aria-label="Channel">
+                    @foreach (var channel in Enum.GetValues<UpdateChannel>())
+                    {
+                        <button aria-pressed="@(Updates.Channel == channel ? "true" : "false")"
+                                @onclick="() => Updates.SetChannelAsync(channel)">@channel</button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private string Title => Updates.Status switch
+    {
+        UpdateStatus.Checking => "Checking for updates…",
+        UpdateStatus.Available => $"{Updates.NewVersion} is available",
+        UpdateStatus.Downloading => $"Downloading {Updates.NewVersion}",
+        UpdateStatus.Ready => $"{Updates.NewVersion} is ready",
+        UpdateStatus.Failed when Updates.NewVersion is null => "Couldn't check for updates",
+        UpdateStatus.Failed => $"Couldn't update to {Updates.NewVersion}",
+        _ => "Up to date"
+    };
+
+    private string Status => Updates.Status == UpdateStatus.Downloading
+        ? $"{Updates.DownloadProgress}%"
+        : $"You have {DollyService.GetVersion()}";
+
+    protected override void OnInitialized() => Updates.Changed += HandleChanged;
+
+    private void HandleChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Updates.Changed -= HandleChanged;
+}

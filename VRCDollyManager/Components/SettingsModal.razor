@@ -1,7 +1,6 @@
 @using VRCDollyManager.Components.Settings
 @using VRCDollyManager.Models
 @using VRCDollyManager.Services
-@inject DollyFileWatcherService DollyService
 @inject IJSRuntime JS
 
 <dialog class="settings" aria-label="Settings" @ref="_dialog">
@@ -24,10 +23,6 @@
                         @label
                     </button>
                 }
-                <div class="version">
-                    <span>Version</span>
-                    <span>@DollyService.GetVersion()</span>
-                </div>
             </nav>
             <div class="settings-page" @key="_page">
                 @switch (_page)

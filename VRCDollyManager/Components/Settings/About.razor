@@ -6,19 +6,19 @@
         <img src="images/DollyManagerLogo.png" alt=""/>
         <div>
             <h3>Dolly Manager</h3>
-            <span class="muted">Version @DollyService.GetVersion()</span>
+            <span>Version @DollyService.GetVersion()</span>
         </div>
+        <nav class="profiles" aria-label="Duinrahaic">
+            @foreach (var (icon, label, url) in Profiles)
+            {
+                <a href="@url" target="_blank" aria-label="@label" data-tip="@label"><i class="@icon"></i></a>
+            }
+        </nav>
     </header>
-    <nav class="group links" aria-label="Dolly Manager links">
+    <nav class="links" aria-label="Dolly Manager links">
         @foreach (var (icon, label, url) in Links)
         {
-            <a href="@url" target="_blank"><i class="fa-fw @icon"></i>@label</a>
-        }
-    </nav>
-    <nav class="profiles" aria-label="Duinrahaic">
-        @foreach (var (icon, label, url) in Profiles)
-        {
-            <a href="@url" target="_blank"><i class="@icon"></i>@label</a>
+            <a class="tile" href="@url" target="_blank"><i class="@icon"></i>@label</a>
         }
     </nav>
     <p>
@@ -39,8 +39,8 @@
         ("fa-brands fa-discord", "Discord", "https://discord.gg/aZQfy6H9fA"),
         ("fa-solid fa-code", "Source code", "https://github.com/Duinrahaic/VRCDollyManager"),
         ("fa-solid fa-globe", "Website", "https://www.duinrahaic.app"),
-        ("fa-solid fa-heart", "Support on Ko-fi", "https://ko-fi.com/duinrahaic"),
-        ("fa-solid fa-store", "Shop on Booth", "https://duinrahaic.booth.pm/")
+        ("fa-solid fa-heart", "Ko-fi", "https://ko-fi.com/duinrahaic"),
+        ("fa-solid fa-store", "Booth", "https://duinrahaic.booth.pm/")
     };
 
     private static readonly (string Icon, string Label, string Url)[] Profiles =

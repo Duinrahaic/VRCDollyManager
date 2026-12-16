@@ -1,0 +1,20 @@
+@* The top of a tile, or the whole of a small one: an icon, a title with its status, and any actions. *@
+<span class="tile-header">
+    <span class="tile-icon @(Connected ? "connected" : "")">@Icon</span>
+    <span class="tile-text">
+        <b>@Title</b>
+        @if (Status != null)
+        {
+            <span role="status">@Status</span>
+        }
+    </span>
+    @ChildContent
+</span>
+
+@code {
+    [Parameter, EditorRequired] public RenderFragment Icon { get; set; } = null!;
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Status { get; set; }
+    [Parameter] public bool Connected { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}
