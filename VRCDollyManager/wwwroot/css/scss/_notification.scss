@@ -4,19 +4,19 @@
 .notification
 {
   position: absolute;
-  left: 16px;
-  bottom: 52px;
-  max-width: calc(100% - 32px);
+  left: $gap;
+  bottom: calc(#{$bar-height} + #{$gap} * 2);
+  max-width: calc(100% - #{$gap} * 2);
   z-index: 10;
 
   .message
   {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 12px;
+    gap: $gap;
+    padding: 0.5rem 0.75rem;
     border-radius: 8px;
-    font-size: 14px;
+    font-size: $text;
     background: $control;
     color: $on-surface;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
@@ -25,8 +25,8 @@
     svg
     {
       flex-shrink: 0;
-      width: 20px;
-      height: 20px;
+      width: $icon;
+      height: $icon;
     }
 
     &.error

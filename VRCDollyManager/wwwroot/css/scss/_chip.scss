@@ -4,12 +4,12 @@
 {
   display: flex;
   flex-direction: row;
-  gap: 8px;
-  padding: 4px 8px;
-  margin: 2px;
+  gap: $gap;
+  padding: 0.25rem 0.5rem;
+  margin: 0.125rem;
   background-color: $primary;
   color: $on-primary;
-  border-radius: 16px;
+  border-radius: 1rem;
   width: min-content;
   user-select: none;
   align-items: center;
@@ -28,8 +28,8 @@
   
   svg
   {
-	width: 14px;
-	height: 14px;
+	width: 0.875rem;
+	height: 0.875rem;
 	scale: none;
   }
   
@@ -39,7 +39,7 @@
 	max-width: 24ch;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	font-size: 12px;
+	font-size: $text-small;
   }
   
   button{
@@ -47,7 +47,8 @@
 	border: none;
 	color: $on-primary;
 	cursor: pointer;
-	padding: 2px;
+	height: auto;
+	padding: 0.125rem;
 	border-radius: 50%;
   }
 }

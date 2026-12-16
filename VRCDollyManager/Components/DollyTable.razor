@@ -28,7 +28,7 @@
 <div class="table-body">
     <table>
         <tbody>
-        <Virtualize @ref="_virtualizeRef" ItemsProvider="LoadDollyData" ItemSize="40">
+        <Virtualize @ref="_virtualizeRef" ItemsProvider="LoadDollyData" ItemSize="32">
             <ItemContent Context="dolly">
                 <DollyRowItem Dolly="dolly" Selected="_selectedDolly?.Name == dolly.Name" OnSelect="OnSelect"/>
             </ItemContent>

@@ -173,9 +173,11 @@
             });
 
             this.rotationAngle += 0.002;
-            this.camera.position.x = Math.sin(this.rotationAngle) * this.orbitRadius;
-            this.camera.position.z = Math.cos(this.rotationAngle) * this.orbitRadius;
-            this.camera.position.y = this.target.y + this.orbitRadius / 2;
+            // Step back in a tall, narrow view so that the path still fits across it
+            const radius = this.orbitRadius * Math.max(1, 0.8 / this.camera.aspect);
+            this.camera.position.x = Math.sin(this.rotationAngle) * radius;
+            this.camera.position.z = Math.cos(this.rotationAngle) * radius;
+            this.camera.position.y = this.target.y + radius / 2;
             this.camera.lookAt(this.target);
 
             this.renderer.render(this.scene, this.camera);

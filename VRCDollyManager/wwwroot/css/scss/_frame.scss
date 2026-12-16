@@ -1,6 +1,13 @@
 @import "variables";
 @import "animations";
 
+// The whole interface scales with the window: 16px at 800x480, 22px at 1920x1080.
+// Whole pixels keep the list rows even.
+html
+{
+  font-size: round(nearest, clamp(14px, 11.6px + min(0.55vw, 0.935vh), 24px), 1px);
+}
+
 html, body
 {
   font-family: Arial, sans-serif;
@@ -42,13 +49,12 @@ html, body
 {
   display: flex;
   flex-direction: column;
+  gap: $gap;
+  box-sizing: border-box;
   width: 100vw;
   height: 100vh;
-  
-  
+  padding: $gap;
 
-  
-  
   .app-frame-header
   {
 	display: flex;
@@ -56,25 +62,16 @@ html, body
 	justify-content: start;
 	align-items: center;
 	color: $on-background;
-	gap: 12px;
-	padding: 0 8px;
-	margin-top: 8px;
+	gap: $gap;
 	
 	.logo{
-	  width: 40px;
-	  height: 40px;
-	  margin-left: 8px;
+	  width: $bar-height;
+	  height: $bar-height;
+	  margin: 0 0.25rem 0 0.5rem;
 	  display: flex;
 	  align-items: center;
 	  justify-content: center;
  
-	}
-	
-	h1
-	{
-	  margin: 0;
-	  font-size: 1.5rem;
-	  user-select: none;
 	}
 	
 	button
@@ -83,8 +80,16 @@ html, body
 	  {
 		color: $on-background;
 		cursor: pointer;
-		padding: 6px;
+		width: $bar-height;
+		height: $bar-height;
+		padding: 0;
 		background: transparent;
+
+		svg
+		{
+		  width: $icon;
+		  height: $icon;
+		}
 		
 		&.refreshing
 		{
@@ -127,7 +132,8 @@ html, body
 	border-radius: 8px;
 	position: relative;
 	overflow: hidden;
-	width: 40%;
+	flex: 2 1 0;
+	min-width: 0;
 	
 	.app-details-container
 	{
@@ -150,8 +156,8 @@ html, body
 	  
 	  .dolly-details-header
 	  {
-		margin-top: 40px;
-		padding: 0 8px 8px;
+		margin-top: $bar-height;
+		padding: 0 $gap $gap;
 		border-bottom: 1px solid $background;
 	  }
 
@@ -159,16 +165,16 @@ html, body
 	  {
 		display: flex;
 		align-items: center;
-		gap: 4px;
+		gap: 0.25rem;
 
 		input
 		{
 		  flex-grow: 1;
 		  min-width: 0;
-		  height: 28px;
+		  height: $control-height;
 		  box-sizing: border-box;
-		  padding: 0 0 0 8px;
-		  font-size: 14px;
+		  padding: 0 0 0 0.5rem;
+		  font-size: $text;
 		  background: $background;
 		  color: $on-surface;
 		  border: none;
@@ -191,19 +197,19 @@ html, body
 	  .dolly-details-body
 	  {
 		flex-grow: 1;
-		padding: 8px;
+		padding: $gap;
 		overflow: hidden auto;
 	  }
 
 	  .dolly-details-footer
 	  {
-		padding: 6px 8px;
+		padding: 0.25rem $gap;
 		border-top: 1px solid $background;
 
 		.dolly-details-footer-container
 		{
 		  justify-content: center;
-		  gap: 8px;
+		  gap: $gap;
 		}
 	  }
 	}
@@ -211,11 +217,10 @@ html, body
 	.app-details-container-options
 	{
 	  width: 100%;
+	  height: $bar-height;
 	  position: absolute;
-	  padding: 8px 0;
 	  display: flex;
 	  flex-direction: row;
-	  justify-content: space-around;
 	  align-items: center;
 	  z-index: 2;
 	  border-radius: 8px;
@@ -229,35 +234,50 @@ html, body
 	display: flex;
 	flex-direction: column;
 	flex-grow: 1;
-	gap: 3px;
-	padding: 8px;
+	min-height: 0;
+	gap: $gap;
 	position: relative;
 	
 	.app-frame-content
 	{
 	  display: flex;
 	  flex-direction: column;
-	  height: 100%;
-	  flex-grow: 1;
-	  gap: 8px;
-	  
+
+	  &:first-child
+	  {
+		flex-grow: 1;
+		min-height: 0;
+	  }
+
 	  #content
 	  {
 		align-items: unset;
-		padding: 0;
+		min-height: 0;
 		overflow: hidden;
 		flex-direction: column;
 	  }
-	  
+
+	  // Larger than the buttons in the panels, as these are the main actions
+	  #options > button
+	  {
+		height: $bar-height;
+		padding: 0 1rem;
+
+		svg
+		{
+		  width: $icon;
+		  height: $icon;
+		}
+	  }
+
 	  .app-frame-row
 	  {
 		display: flex;
 		flex-direction: row !important;
 		justify-content: start;
 		align-items: center;
-		gap: 8px;
+		gap: $gap;
 		border-radius: 8px;
-		padding: 2px 4px;
 		background: $surface;
 	  }
 	}
@@ -268,26 +288,28 @@ html, body
 {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 0.25rem;
 }
 
 .dolly-list
 {
   flex-direction: column;
   flex-wrap: nowrap;
-  gap: 4px;
+  gap: 0.25rem;
   margin: 0;
 
   .dolly-item
   {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 6px 8px;
+	gap: $gap;
+	box-sizing: border-box;
+	height: $control-height;
+	padding: 0 $gap;
 	border-radius: 6px;
 	background: darken($surface, 5%);
 	color: $on-surface;
-	font-size: 14px;
+	font-size: $text;
 	cursor: pointer;
 	user-select: none;
 	transition: background 0.2s ease-in-out;
@@ -310,8 +332,8 @@ html, body
 	svg
 	{
 	  flex-shrink: 0;
-	  height: 16px;
-	  width: 16px;
+	  height: $icon-small;
+	  width: $icon-small;
 	}
 
 	span

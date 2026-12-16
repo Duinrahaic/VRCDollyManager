@@ -5,8 +5,9 @@
   display: flex;
   align-items: center;
   flex-grow: 1;
-  gap: 8px;
-  padding: 6px 12px;
+  gap: $gap;
+  height: $bar-height;
+  padding: 0 0.75rem;
   color: $on-surface;
   background: $surface;
   border-radius: 8px;
@@ -18,10 +19,18 @@
     outline-color: $primary;
   }
 
+  svg
+  {
+    flex-shrink: 0;
+    width: $icon;
+    height: $icon;
+  }
+
   input
   {
     flex-grow: 1;
-    font-size: 16px;
+    min-width: 0;
+    font-size: $text;
     color: $on-surface;
     background: transparent;
     border: none;
@@ -38,8 +47,9 @@ button{
   background-color: $primary;
   color: $on-primary;
   border: none;
-  padding: 4px 12px;
-  font-size: 14px;
+  height: $control-height;
+  padding: 0 0.75rem;
+  font-size: $text;
   font-weight: bold;
   border-radius: 6px;
   cursor: pointer;
@@ -48,15 +58,15 @@ button{
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 6px;
+  gap: 0.375rem;
   user-select: none;
   white-space: nowrap;
 
   svg
   {
     flex-shrink: 0;
-    width: 20px;
-    height: 20px;
+    width: $icon-small;
+    height: $icon-small;
   }
 
   &:hover
@@ -92,7 +102,7 @@ button{
 
   &.icon, &.toggle.surface
   {
-    padding: 4px;
+    @include icon-button;
   }
 
   // Icon toggles sit straight on the panel until they are on.
@@ -122,15 +132,8 @@ button{
   {
     background: transparent;
     color: $muted;
-    font-size: 12px;
-    gap: 4px;
-    padding: 2px 8px;
-
-    svg
-    {
-      width: 16px;
-      height: 16px;
-    }
+    flex: 1 1 0;
+    padding: 0;
 
     &:hover, &.selected
     {
@@ -149,15 +152,16 @@ button{
 {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 16px;
+  gap: $gap;
+  padding: 1rem;
 
   input
   {
 	box-sizing: border-box;
 	width: 100%;
-	padding: 8px;
-	font-size: 16px;
+	height: $bar-height;
+	padding: 0 0.5rem;
+	font-size: $text;
 	color: $on-surface;
 	background: $background;
 	border: none;
@@ -181,23 +185,24 @@ button{
 {
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding-left: 8px;
+  gap: 0.125rem;
+  height: $bar-height;
+  padding: 0 0.25rem 0 0.625rem;
   color: $on-surface;
   background: $surface;
   border-radius: 6px;
 
   > svg
   {
-    width: 20px;
-    height: 20px;
+    width: $icon;
+    height: $icon;
   }
 
   input
   {
     width: 2ch;
     padding: 0;
-    font-size: 14px;
+    font-size: $text;
     font-weight: bold;
     text-align: center;
     color: $on-surface;
