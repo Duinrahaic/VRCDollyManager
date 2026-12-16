@@ -4,7 +4,7 @@
 
 @if (Updates.Status is UpdateStatus.Available or UpdateStatus.Ready)
 {
-    <button class="ghost icon connected" title="@Title" aria-label="@Title" @onclick="Updates.InstallAsync">
+    <button class="ghost icon connected" aria-label="@Title" @onclick="Updates.InstallAsync">
         <Blazicon Svg="Lucide.CircleArrowUp"/>
     </button>
 }

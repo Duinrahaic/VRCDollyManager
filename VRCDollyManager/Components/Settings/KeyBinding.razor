@@ -15,7 +15,7 @@
     </button>
     @if (Hotkey != null && !_listening)
     {
-        <button class="ghost icon" title="Clear" aria-label="Clear" @onclick="() => Hotkeys.ClearHotkey(Target)">
+        <button class="ghost icon" aria-label="Clear" @onclick="() => Hotkeys.ClearHotkey(Target)">
             <Blazicon Svg="Lucide.X"/>
         </button>
     }

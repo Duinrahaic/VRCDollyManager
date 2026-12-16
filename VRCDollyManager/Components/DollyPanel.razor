@@ -9,7 +9,7 @@
         <Blazicon Svg="Lucide.Search"/>
         <input placeholder="Search @Dollies.Count dollies" aria-label="Search" @bind="_filter" @bind:event="oninput"/>
     </div>
-    <button class="ghost icon @(_refreshing ? "refreshing" : "")" title="Refresh" aria-label="Refresh" @onclick="Refresh">
+    <button class="ghost icon @(_refreshing ? "refreshing" : "")" aria-label="Refresh" @onclick="Refresh">
         <Blazicon Svg="Lucide.RefreshCw"/>
     </button>
 </div>
@@ -18,14 +18,14 @@
         <ItemContent Context="dolly">
             <li @key="dolly.Name" class="row @(dolly == SelectedDolly ? "selected" : "")"
                 @oncontextmenu="e => OnOpenMenu.InvokeAsync((dolly, e))" @oncontextmenu:preventDefault>
-                <button class="name" title="@dolly.GetDisplayName()" @onclick="() => SelectedDollyChanged.InvokeAsync(dolly == SelectedDolly ? null : dolly)">@dolly.GetDisplayName()</button>
+                <button class="name" data-tip="@dolly.GetDisplayName()" @onclick="() => SelectedDollyChanged.InvokeAsync(dolly == SelectedDolly ? null : dolly)">@dolly.GetDisplayName()</button>
                 @if (Hotkeys.Enabled && Hotkeys.GetHotkey(new HotkeyTarget(HotkeyAction.PlayDolly, dolly.Name)) is { } hotkey)
                 {
                     <kbd>@hotkey</kbd>
                 }
                 @if (dolly.Name == Player.LoadedName)
                 {
-                    <span class="loaded" role="img" title="Loaded" aria-label="Loaded">
+                    <span class="loaded" role="img" aria-label="Loaded">
                         <Blazicon Svg="Lucide.MonitorDown"/>
                     </span>
                 }

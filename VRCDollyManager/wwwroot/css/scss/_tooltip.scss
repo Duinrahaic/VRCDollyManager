@@ -1,0 +1,27 @@
+@import "variables";
+
+.tooltip
+{
+  position: fixed;
+  width: max-content; // Not squeezed by where the last one was
+  max-width: 20rem;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  font-size: $text-small;
+  overflow-wrap: anywhere;
+  color: $on-surface;
+  background: $control-hover;
+  border: none;
+  border-radius: 0.4375rem;
+  box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  animation: tooltip 0.1s ease-out;
+}
+
+@keyframes tooltip
+{
+  from
+  {
+    opacity: 0;
+  }
+}

@@ -19,18 +19,18 @@
             }
             else
             {
-                <button class="ghost name" title="Rename" @onclick="Rename">
+                <button class="ghost name" data-tip="Rename" @onclick="Rename">
                     <span>@selected.GetDisplayName()</span>
                 </button>
             }
-            <button class="ghost icon" title="Queue" aria-label="Queue" @onclick="() => OnQueue.InvokeAsync(selected)">
+            <button class="ghost icon" aria-label="Queue" @onclick="() => OnQueue.InvokeAsync(selected)">
                 <Blazicon Svg="Lucide.ListPlus"/>
             </button>
-            <button class="ghost icon @(_editingTags ? "on" : "")" title="Tags" aria-label="Tags" aria-expanded="@(_editingTags ? "true" : "false")"
+            <button class="ghost icon @(_editingTags ? "on" : "")" aria-label="Tags" aria-expanded="@(_editingTags ? "true" : "false")"
                     @onclick="() => _editingTags = !_editingTags">
                 <Blazicon Svg="Lucide.Tags"/>
             </button>
-            <button class="ghost icon" title="More" aria-label="More" @ref="_moreButton" @onclick="OpenMoreMenu">
+            <button class="ghost icon" aria-label="More" @ref="_moreButton" @onclick="OpenMoreMenu">
                 <Blazicon Svg="Lucide.Ellipsis"/>
             </button>
         </section>

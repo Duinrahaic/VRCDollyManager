@@ -9,7 +9,7 @@
 
 <div class="bar">
     <input placeholder="Chain name" aria-label="Chain name" autocomplete="off" @ref="_nameInput" @bind:get="_chainName" @bind:set="SetChainNameAsync"/>
-    <button class="icon" title="Chains" aria-label="Chains" @ref="_chainsButton" @onclick="() => _chainsMenu.OpenByAsync(_chainsButton)">
+    <button class="icon" aria-label="Chains" @ref="_chainsButton" @onclick="() => _chainsMenu.OpenByAsync(_chainsButton)">
         <Blazicon Svg="Lucide.ChevronDown"/>
     </button>
 </div>
@@ -18,22 +18,22 @@
     {
         var (index, entry) = (i, _chain[i]);
         <li @key="entry.Id" class="row @(entry.Id == _selectedId ? "selected" : "")">
-            <button class="name" title="@entry.Dolly.GetDisplayName()" @onclick="() => Select(entry)">@entry.Dolly.GetDisplayName()</button>
+            <button class="name" data-tip="@entry.Dolly.GetDisplayName()" @onclick="() => Select(entry)">@entry.Dolly.GetDisplayName()</button>
             @if (entry.Id == ChainPlayer.CurrentId)
             {
-                <span class="loaded" role="img" title="Playing" aria-label="Playing">
+                <span class="loaded" role="img" aria-label="Playing">
                     <Blazicon Svg="Lucide.Play"/>
                 </span>
             }
             @if (entry.Id == _selectedId)
             {
-                <button class="ghost icon" title="Move up" aria-label="Move up" disabled="@(index == 0)" @onclick="() => Swap(index, index - 1)">
+                <button class="ghost icon" aria-label="Move up" disabled="@(index == 0)" @onclick="() => Swap(index, index - 1)">
                     <Blazicon Svg="Lucide.ChevronUp"/>
                 </button>
-                <button class="ghost icon" title="Move down" aria-label="Move down" disabled="@(index == _chain.Count - 1)" @onclick="() => Swap(index, index + 1)">
+                <button class="ghost icon" aria-label="Move down" disabled="@(index == _chain.Count - 1)" @onclick="() => Swap(index, index + 1)">
                     <Blazicon Svg="Lucide.ChevronDown"/>
                 </button>
-                <button class="ghost icon" title="Remove from chain" aria-label="Remove from chain" @onclick="() => Remove(entry)">
+                <button class="ghost icon" aria-label="Remove from chain" @onclick="() => Remove(entry)">
                     <Blazicon Svg="Lucide.X"/>
                 </button>
             }
@@ -42,22 +42,22 @@
 </ul>
 <div class="footer">
     <div class="bar transport">
-        <button class="ghost icon @(ChainPlayer.Shuffle ? "on" : "")" title="Shuffle" aria-label="Shuffle" aria-pressed="@(ChainPlayer.Shuffle ? "true" : "false")" @onclick="ChainPlayer.ToggleShuffle">
+        <button class="ghost icon @(ChainPlayer.Shuffle ? "on" : "")" aria-label="Shuffle" aria-pressed="@(ChainPlayer.Shuffle ? "true" : "false")" @onclick="ChainPlayer.ToggleShuffle">
             <Blazicon Svg="Lucide.Shuffle"/>
         </button>
-        <button class="ghost icon" title="Previous" aria-label="Previous" @onclick="ChainPlayer.Previous" disabled="@(!ChainPlayer.IsRunning)">
+        <button class="ghost icon" aria-label="Previous" @onclick="ChainPlayer.Previous" disabled="@(!ChainPlayer.IsRunning)">
             <Blazicon Svg="Lucide.SkipBack"/>
         </button>
-        <button class="ghost icon @(ChainPlayer.IsRunning ? "on" : "")" title="@PlayLabel" aria-label="@PlayLabel" @onclick="TogglePlayAsync" disabled="@(!ChainPlayer.IsRunning && (_chain.Count == 0 || !Osc.IsConnected))">
+        <button class="ghost icon @(ChainPlayer.IsRunning ? "on" : "")" aria-label="@PlayLabel" @onclick="TogglePlayAsync" disabled="@(!ChainPlayer.IsRunning && (_chain.Count == 0 || !Osc.IsConnected))">
             <Blazicon Svg="@(ChainPlayer.IsRunning ? Lucide.Square : Lucide.Play)"/>
         </button>
-        <button class="ghost icon" title="Next" aria-label="Next" @onclick="ChainPlayer.Next" disabled="@(!ChainPlayer.IsRunning)">
+        <button class="ghost icon" aria-label="Next" @onclick="ChainPlayer.Next" disabled="@(!ChainPlayer.IsRunning)">
             <Blazicon Svg="Lucide.SkipForward"/>
         </button>
-        <button class="ghost icon @(ChainPlayer.Loop != ChainLoopMode.None ? "on" : "")" title="@LoopLabel" aria-label="@LoopLabel" @onclick="ChainPlayer.CycleLoop">
+        <button class="ghost icon @(ChainPlayer.Loop != ChainLoopMode.None ? "on" : "")" aria-label="@LoopLabel" @onclick="ChainPlayer.CycleLoop">
             <Blazicon Svg="@(ChainPlayer.Loop == ChainLoopMode.One ? Lucide.Repeat1 : Lucide.Repeat)"/>
         </button>
-        <button class="ghost icon @(ChainPlayer.LookAtMe ? "on" : "")" title="Look at me" aria-label="Look at me" aria-pressed="@(ChainPlayer.LookAtMe ? "true" : "false")" @onclick="ToggleLookAtMe">
+        <button class="ghost icon @(ChainPlayer.LookAtMe ? "on" : "")" aria-label="Look at me" aria-pressed="@(ChainPlayer.LookAtMe ? "true" : "false")" @onclick="ToggleLookAtMe">
             <Blazicon Svg="Lucide.ScanFace"/>
         </button>
     </div>

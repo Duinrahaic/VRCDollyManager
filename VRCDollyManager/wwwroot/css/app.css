@@ -940,4 +940,27 @@ input.switch:focus-visible {
   white-space: nowrap;
 }
 
+.tooltip {
+  position: fixed;
+  width: max-content;
+  max-width: 20rem;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+  color: #FFFFFF;
+  background: #444444;
+  border: none;
+  border-radius: 0.4375rem;
+  box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  animation: tooltip 0.1s ease-out;
+}
+
+@keyframes tooltip {
+  from {
+    opacity: 0;
+  }
+}
+
 /*# sourceMappingURL=app.css.map */

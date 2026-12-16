@@ -9,14 +9,14 @@
         <div class="tags">
             @foreach (var tag in Dolly.Tags)
             {
-                <button @key="tag" class="on" title="Remove @tag" aria-label="Remove @tag" @onclick="() => RemoveTag(tag)">
+                <button @key="tag" class="on" aria-label="Remove @tag" @onclick="() => RemoveTag(tag)">
                     <span>@tag</span>
                     <Blazicon Svg="Lucide.X"/>
                 </button>
             }
             @foreach (var tag in OtherTags)
             {
-                <button @key="tag" title="Add @tag" aria-label="Add @tag" @onclick="() => AddTag(tag)">
+                <button @key="tag" aria-label="Add @tag" @onclick="() => AddTag(tag)">
                     <span>@tag</span>
                     <Blazicon Svg="Lucide.Plus"/>
                 </button>

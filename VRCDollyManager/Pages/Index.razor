@@ -14,13 +14,13 @@
 <div class="app-frame @(_panel == null ? "" : "panel-open")">
     <DollyRenderer Dolly="SelectedDolly"/>
 
-    <nav class="panel rail">
+    <nav class="panel rail" data-tip-side="right">
         <img src="images/DollyManagerLogo.png" alt="Dolly Manager"/>
-        <button class="ghost icon @GetPanelClass(SidePanel.Dollies)" title="Dollies" aria-label="Dollies" aria-pressed="@IsOpen(SidePanel.Dollies)"
+        <button class="ghost icon @GetPanelClass(SidePanel.Dollies)" aria-label="Dollies" aria-pressed="@IsOpen(SidePanel.Dollies)"
                 @onclick="() => TogglePanel(SidePanel.Dollies)">
             <Blazicon Svg="Lucide.Route"/>
         </button>
-        <button class="ghost icon @GetPanelClass(SidePanel.Director)" title="Director" aria-label="Director" aria-pressed="@IsOpen(SidePanel.Director)"
+        <button class="ghost icon @GetPanelClass(SidePanel.Director)" aria-label="Director" aria-pressed="@IsOpen(SidePanel.Director)"
                 @onclick="() => TogglePanel(SidePanel.Director)">
             <Blazicon Svg="Lucide.Clapperboard"/>
             @if (_chainCount > 0)
@@ -30,11 +30,11 @@
         </button>
         <span class="spacer"></span>
         <UpdateButton/>
-        <button class="ghost icon @(OSC.IsConnected ? "connected" : "disconnected")" title="@ConnectionLabel" aria-label="@ConnectionLabel"
+        <button class="ghost icon @(OSC.IsConnected ? "connected" : "disconnected")" aria-label="@ConnectionLabel"
                 @onclick="() => Settings.OpenAsync(SettingsPage.General)">
             <Blazicon Svg="Lucide.Signal"/>
         </button>
-        <button class="ghost icon" title="Settings" aria-label="Settings" @onclick="() => Settings.OpenAsync()">
+        <button class="ghost icon" aria-label="Settings" @onclick="() => Settings.OpenAsync()">
             <Blazicon Svg="Lucide.Cog"/>
         </button>
     </nav>
@@ -53,7 +53,7 @@
     <div class="playback-area">
         <NotificationBar/>
         <div class="panel playback">
-            <button class="load" title="Load" aria-label="Load" disabled="@(!OSC.IsConnected || SelectedDolly == null)" @onclick="() => LoadDolly(SelectedDolly!)">
+            <button class="load" aria-label="Load" disabled="@(!OSC.IsConnected || SelectedDolly == null)" @onclick="() => LoadDolly(SelectedDolly!)">
                 <Blazicon Svg="Lucide.MonitorDown"/>
                 <span>Load</span>
             </button>
@@ -73,9 +73,9 @@
             }
             @if (NowLoaded is { } nowLoaded)
             {
-                <span class="now" title="@nowLoaded">@nowLoaded</span>
+                <span class="now" data-tip="@nowLoaded">@nowLoaded</span>
             }
-            <div class="stepper" title="Delay in seconds">
+            <div class="stepper" data-tip="Delay in seconds">
                 <Blazicon Svg="Lucide.Timer"/>
                 <button class="ghost icon" aria-label="Less delay" disabled="@(Player.Delay == 0)" @onclick="() => Player.Delay--">
                     <Blazicon Svg="Lucide.Minus"/>
@@ -85,7 +85,7 @@
                     <Blazicon Svg="Lucide.Plus"/>
                 </button>
             </div>
-            <button class="icon @(Player.Relative ? "on" : "")" title="Relative" aria-label="Relative" aria-pressed="@(Player.Relative ? "true" : "false")"
+            <button class="icon @(Player.Relative ? "on" : "")" aria-label="Relative" aria-pressed="@(Player.Relative ? "true" : "false")"
                     @onclick="() => Player.Relative = !Player.Relative">
                 <Blazicon Svg="Lucide.PersonStanding"/>
             </button>

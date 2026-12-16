@@ -44,7 +44,7 @@
         @foreach (var name in BoundDollies)
         {
             <div class="item" @key="name">
-                <span title="@GetDisplayName(name)">@GetDisplayName(name)</span>
+                <span data-tip="@GetDisplayName(name)">@GetDisplayName(name)</span>
                 <KeyBinding Target="new HotkeyTarget(HotkeyAction.PlayDolly, name)" Listening="name == _added" OnDone="() => _added = null"/>
             </div>
         }
