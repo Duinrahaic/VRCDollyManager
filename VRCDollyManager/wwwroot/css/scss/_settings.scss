@@ -189,6 +189,58 @@ button.tile:hover
   background: $surface-hover;
 }
 
+.tile > p
+{
+  margin: 0;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: $muted;
+  border-top: 1px solid $background;
+}
+
+// The code to give the developer
+.code
+{
+  font-size: $text-title;
+  letter-spacing: 0.125em;
+  background: $background;
+
+  svg
+  {
+    width: 0.9375rem;
+    height: 0.9375rem;
+    color: $muted;
+  }
+}
+
+.contents
+{
+  padding: 0.75rem 0.875rem;
+
+  ul
+  {
+    margin: $gap 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li
+  {
+    display: flex;
+    align-items: center;
+    gap: $gap;
+    height: 1.625rem;
+
+    svg
+    {
+      width: 0.9375rem;
+      height: 0.9375rem;
+      color: $muted;
+    }
+  }
+}
+
 .tile-pair
 {
   display: grid;

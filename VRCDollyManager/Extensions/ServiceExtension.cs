@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using VRCDollyManager.Data;
 using VRCDollyManager.Services;
+using VRCDollyManager.Services.Diagnostics;
 using VRCDollyManager.Services.OSC;
 using VRCDollyManager.Services.SteamVR;
 
@@ -26,6 +27,7 @@ public static class ServiceExtension
         services.AddHostedService(provider => (SteamVrService)provider.GetRequiredService<ISteamVrService>());
         services.AddSingleton<DollyFileWatcherService>();
         services.AddSingleton<IKeypressWatcherService, KeypressWatcherService>();
+        services.AddSingleton<DiagnosticsService>();
         services.AddSingleton<DollyPlayerService>();
         services.AddSingleton<DollyChainPlayer>();
         services.AddSingleton<DollyChainService>();

@@ -33,6 +33,9 @@
                     case SettingsPage.KeyBindings:
                         <KeyBindings @ref="_keyBindings" Dollies="Dollies"/>
                         break;
+                    case SettingsPage.Diagnostics:
+                        <Diagnostics/>
+                        break;
                     case SettingsPage.About:
                         <About/>
                         break;
@@ -47,6 +50,7 @@
     {
         (SettingsPage.General, Lucide.SlidersHorizontal, "General"),
         (SettingsPage.KeyBindings, Lucide.Keyboard, "Key bindings"),
+        (SettingsPage.Diagnostics, Lucide.Activity, "Diagnostics"),
         (SettingsPage.About, Lucide.Rabbit, "About")
     };
 

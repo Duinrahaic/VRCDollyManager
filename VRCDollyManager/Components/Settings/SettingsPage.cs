@@ -4,5 +4,6 @@ public enum SettingsPage
 {
     General,
     KeyBindings,
+    Diagnostics,
     About
 }

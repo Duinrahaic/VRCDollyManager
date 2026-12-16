@@ -765,6 +765,46 @@ button.tile:hover {
   background: #2b2b2b;
 }
 
+.tile > p {
+  margin: 0;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.62);
+  border-top: 1px solid #121212;
+}
+
+.code {
+  font-size: 1rem;
+  letter-spacing: 0.125em;
+  background: #121212;
+}
+.code svg {
+  width: 0.9375rem;
+  height: 0.9375rem;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.contents {
+  padding: 0.75rem 0.875rem;
+}
+.contents ul {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.contents li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 1.625rem;
+}
+.contents li svg {
+  width: 0.9375rem;
+  height: 0.9375rem;
+  color: rgba(255, 255, 255, 0.62);
+}
+
 .tile-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

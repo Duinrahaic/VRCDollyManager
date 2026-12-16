@@ -1,0 +1,68 @@
+@using VRCDollyManager.Services.Diagnostics
+@inject DiagnosticsService Service
+@implements IDisposable
+
+<div class="tile">
+    <TileHeader Title="Send diagnostics" Status="@Status">
+        <Icon><Blazicon Svg="Lucide.Send"/></Icon>
+        <ChildContent>
+            @if (Service.Receipt is { } receipt)
+            {
+                <button class="code" aria-label="Copy code @receipt.Code" data-tip="Copy" @onclick="() => CopyAsync(receipt.Code)">
+                    @receipt.Code
+                    <Blazicon Svg="@(_copied ? Lucide.Check : Lucide.Copy)"/>
+                </button>
+            }
+            <button class="@(Service.Receipt == null ? "primary" : "")" disabled="@Service.IsSending" @onclick="Service.SendAsync">
+                @(Service.Receipt == null ? "Send" : "Send again")
+            </button>
+        </ChildContent>
+    </TileHeader>
+    <p>Only the developer can open your logs, with the code you get after sending. They expire after 48 hours.</p>
+</div>
+<div class="tile-pair">
+    @foreach (var (title, icon, items) in Contents)
+    {
+        <div class="tile contents">
+            <h3>@title</h3>
+            <ul>
+                @foreach (var item in items)
+                {
+                    <li>
+                        <Blazicon Svg="@icon"/>
+                        @item
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+</div>
+
+@code {
+    private static readonly (string Title, SvgIcon Icon, string[] Items)[] Contents =
+    {
+        ("Included", Lucide.Check, new[] { "Latest log", "Settings", "Dolly names", "App and Windows versions" }),
+        ("Removed", Lucide.X, new[] { "Account and PC names", "Part of network addresses" })
+    };
+
+    private bool _copied;
+
+    private string Status =>
+        Service.IsSending ? "Uploading…" :
+        Service.Error ?? (Service.Receipt is { } receipt ? $"Expires {receipt.ExpiresAt.LocalDateTime:g}" : "Not sent");
+
+    protected override void OnInitialized() => Service.Changed += OnServiceChanged;
+
+    private async Task CopyAsync(string code)
+    {
+        System.Windows.Forms.Clipboard.SetText(code);
+        _copied = true;
+        StateHasChanged();
+        await Task.Delay(1500);
+        _copied = false;
+    }
+
+    private void OnServiceChanged() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Service.Changed -= OnServiceChanged;
+}
