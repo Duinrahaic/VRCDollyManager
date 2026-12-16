@@ -42,12 +42,21 @@ svg
   background: rgba(0, 0, 0, 0.7);
 }
 
+// A length, so that everything placed by it moves along with the side panel
+@property --view-left
+{
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 .app-frame
 {
   --view-left: #{$edge + $rail-width};
   position: relative;
   height: 100vh;
   font-size: $text;
+  transition: --view-left $slide;
 
   &.panel-open
   {
@@ -112,10 +121,15 @@ svg
   flex-direction: column;
   width: $side-width;
   visibility: hidden; // Keeps its state and scroll position while it is closed
+  transform: translateX(calc(-100% - #{$edge}));
+  clip-path: inset(0 0 0 100%); // Slides out from the rail's edge, not over the rail
+  transition: transform $slide, clip-path $slide, visibility $slide;
 
   &.on
   {
     visibility: visible;
+    transform: translateX(0);
+    clip-path: inset(0 0 0 (-$edge));
   }
 
   .footer

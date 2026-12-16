@@ -33,6 +33,7 @@ $edge: 0.75rem; // From the window's edge, and between panels
 $rail-width: 3.0625rem;
 $side-width: 17rem;
 $bar-height: $control-height + 0.875rem;
+$slide: 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); // Opening and closing a side panel
 
 @mixin ellipsis
 {

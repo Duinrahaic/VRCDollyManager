@@ -33,11 +33,17 @@ svg {
   background: rgba(0, 0, 0, 0.7);
 }
 
+@property --view-left {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
 .app-frame {
   --view-left: 3.8125rem;
   position: relative;
   height: 100vh;
   font-size: 0.875rem;
+  transition: --view-left 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .app-frame.panel-open {
   --view-left: 21.5625rem;
@@ -93,9 +99,14 @@ svg {
   flex-direction: column;
   width: 17rem;
   visibility: hidden;
+  transform: translateX(calc(-100% - 0.75rem));
+  clip-path: inset(0 0 0 100%);
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), clip-path 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .side.on {
   visibility: visible;
+  transform: translateX(0);
+  clip-path: inset(0 0 0 -0.75rem);
 }
 .side .footer {
   flex-shrink: 0;
