@@ -65,7 +65,10 @@ public sealed class DiagnosticsService(
             using var response = await Http.PostAsync(Endpoint, content);
             response.EnsureSuccessStatusCode();
 
-            var receipt = (await response.Content.ReadFromJsonAsync<DiagnosticsReceipt>())!;
+            var receipt = await response.Content.ReadFromJsonAsync<DiagnosticsReceipt>();
+            if (receipt is not { Code.Length: > 0 })
+                throw new JsonException("The diagnostics endpoint returned no code.");
+
             SetReceipt(receipt);
             logger.LogInformation("Sent diagnostics as {Code}, kept until {ExpiresAt:u}", receipt.Code, receipt.ExpiresAt);
         }

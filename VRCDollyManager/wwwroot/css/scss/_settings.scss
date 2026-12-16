@@ -546,10 +546,15 @@ input.switch
     }
   }
 
-  &.small kbd
+  &.small
   {
-    padding: 0 0.25rem;
-    font-size: 0.6875rem;
+    overflow: hidden;
+
+    kbd
+    {
+      padding: 0 0.25rem;
+      font-size: 0.6875rem;
+    }
   }
 }
 

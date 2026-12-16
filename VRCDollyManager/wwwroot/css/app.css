@@ -1041,6 +1041,9 @@ input.switch:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.keys.small {
+  overflow: hidden;
+}
 .keys.small kbd {
   padding: 0 0.25rem;
   font-size: 0.6875rem;
