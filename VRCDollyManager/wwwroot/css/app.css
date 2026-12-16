@@ -108,6 +108,25 @@ svg {
   transform: translateX(0);
   clip-path: inset(0 0 0 -0.75rem);
 }
+.side > header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.4375rem 0.4375rem 0 1rem;
+}
+.side h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.side .info {
+  color: rgba(255, 255, 255, 0.62);
+}
+.side .info svg {
+  width: 1.0625rem;
+  height: 1.0625rem;
+}
 .side .footer {
   flex-shrink: 0;
   border-top: 1px solid #353535;
@@ -446,6 +465,28 @@ input::placeholder {
   margin: 0.25rem auto;
   border: none;
   border-top: 1px solid #444444;
+}
+
+.help {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  margin: 0;
+  padding: 0.5rem 0.625rem;
+  line-height: 1.35;
+  list-style: none;
+}
+.help svg {
+  width: 1.0625rem;
+  height: 1.0625rem;
+}
+.help li {
+  display: flex;
+  gap: 0.625rem;
+}
+.help svg {
+  margin-top: 0.0625rem;
+  color: rgba(255, 255, 255, 0.62);
 }
 
 .notification {

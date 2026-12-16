@@ -1,3 +1,9 @@
+// Pressing outside a menu closes it, also when that is on the menu's own button
+let menuAtPress = null;
+for (const type of ['pointerdown', 'keydown']) {
+    document.addEventListener(type, () => menuAtPress = document.querySelector('.menu:popover-open'), true);
+}
+
 window.Overlays = {
     openMenuAt: function (menu, x, y) {
         if (!menu.matches(':popover-open')) menu.showPopover();
@@ -5,8 +11,9 @@ window.Overlays = {
         menu.style.top = Math.max(8, Math.min(y, innerHeight - menu.offsetHeight - 8)) + 'px';
     },
 
-    // Below the button, or above it when there is no room
+    // Below the button, or above it when there is no room. Closes the menu if it was open.
     openMenuBy: function (menu, button) {
+        if (menu === menuAtPress) return menu.hidePopover();
         const rect = button.getBoundingClientRect();
         this.openMenuAt(menu, rect.left, rect.bottom + 4);
         if (menu.getBoundingClientRect().top < rect.bottom) menu.style.top = Math.max(8, rect.top - menu.offsetHeight - 4) + 'px';

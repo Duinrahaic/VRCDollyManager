@@ -132,6 +132,29 @@ svg
     clip-path: inset(0 0 0 (-$edge));
   }
 
+  > header
+  {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.125rem;
+    padding: 0.4375rem 0.4375rem 0 1rem;
+  }
+
+  h2
+  {
+    margin: 0;
+    font-size: $text-title;
+    font-weight: 600;
+  }
+
+  .info
+  {
+    color: $muted;
+
+    @include icon-size($icon-small);
+  }
+
   .footer
   {
     flex-shrink: 0;

@@ -4,14 +4,18 @@
 @inject IKeypressWatcherService Hotkeys
 @implements IDisposable
 
+<header>
+    <PanelTitle Title="Dollies" Help="Help"/>
+    <span class="spacer"></span>
+    <button class="ghost icon @(_refreshing ? "refreshing" : "")" aria-label="Refresh" @onclick="Refresh">
+        <Blazicon Svg="Lucide.RefreshCw"/>
+    </button>
+</header>
 <div class="bar">
     <div class="search">
         <Blazicon Svg="Lucide.Search"/>
         <input placeholder="Search @Dollies.Count dollies" aria-label="Search" @bind="_filter" @bind:event="oninput"/>
     </div>
-    <button class="ghost icon @(_refreshing ? "refreshing" : "")" aria-label="Refresh" @onclick="Refresh">
-        <Blazicon Svg="Lucide.RefreshCw"/>
-    </button>
 </div>
 <ul class="list">
     <Virtualize Items="FilteredDollies" ItemSize="32" SpacerElement="li">
@@ -38,6 +42,15 @@
 </ul>
 @code
 {
+    private static readonly (SvgIcon, string)[] Help =
+    [
+        (Lucide.MousePointerClick, "Click a dolly to preview it"),
+        (Lucide.MonitorDown, "Load it into VRChat, then press Play"),
+        (Lucide.Ellipsis, "Right-click a dolly for everything else"),
+        (Lucide.Search, "Search by name or tag"),
+        (Lucide.FileDown, "Drop a dolly file anywhere to add it")
+    ];
+
     private string _filter = string.Empty;
     private bool _refreshing;
 
