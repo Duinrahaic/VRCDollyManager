@@ -17,10 +17,7 @@ public enum ChainLoopMode
 /// </summary>
 public class DollyChainPlayer
 {
-    // VRChat ignores /dolly/Import while playing, and needs a moment to apply an import before playing.
-    private static readonly TimeSpan ImportSettle = TimeSpan.FromMilliseconds(300);
     private static readonly TimeSpan StartTimeout = TimeSpan.FromSeconds(3);
-    private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(1);
 
     // VRChat doesn't document a stop report when a path finishes on its own, so a dolly also ends
     // once its keyframe timing has elapsed plus this margin.
@@ -54,10 +51,10 @@ public class DollyChainPlayer
     /// <summary>The chain entry currently playing, or null when stopped.</summary>
     public Guid? CurrentId { get; private set; }
 
-    public ChainLoopMode Loop { get; set; }
+    public ChainLoopMode Loop { get; private set; }
 
     /// <summary>Shuffle the order each time the chain starts or loops.</summary>
-    public bool Shuffle { get; set; }
+    public bool Shuffle { get; private set; }
 
     /// <summary>
     /// Keep the camera aimed at the player's face with Look-At-Me while the chain runs.
@@ -76,8 +73,7 @@ public class DollyChainPlayer
     public async Task StartAsync(IReadOnlyList<DirectorDolly> chain, int startIndex)
     {
         if (chain.Count == 0) return;
-        Stop();
-        await _run; // its final stop must not land on the new run's first dolly
+        await StopAsync();
 
         var order = chain.ToList();
         var first = order[Math.Clamp(startIndex, 0, order.Count - 1)];
@@ -103,6 +99,30 @@ public class DollyChainPlayer
         {
             _runCts?.Cancel();
         }
+    }
+
+    /// <summary>Stops and waits for it, so that the chain's final stop can't land on whatever plays next.</summary>
+    public Task StopAsync()
+    {
+        Stop();
+        return _run;
+    }
+
+    public void ToggleShuffle()
+    {
+        Shuffle = !Shuffle;
+        StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void CycleLoop()
+    {
+        Loop = Loop switch
+        {
+            ChainLoopMode.None => ChainLoopMode.All,
+            ChainLoopMode.All => ChainLoopMode.One,
+            _ => ChainLoopMode.None
+        };
+        StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void Next() => Jump(+1);
@@ -143,9 +163,7 @@ public class DollyChainPlayer
                 catch (OperationCanceledException) when (!run.IsCancellationRequested)
                 {
                     // Skipped: stop the current dolly so VRChat accepts the next import.
-                    var stopped = _player.WaitForPlaybackAsync(false, StopTimeout, run.Token);
-                    _player.Stop();
-                    await stopped;
+                    await _player.StopAsync(run.Token);
                 }
 
                 delayed = false;
@@ -205,7 +223,7 @@ public class DollyChainPlayer
     private async Task<bool> PlayDollyAsync(Dolly dolly, bool delayed, CancellationToken cancellationToken)
     {
         await _player.ImportAsync(dolly);
-        await Task.Delay(ImportSettle, cancellationToken);
+        await Task.Delay(DollyPlayerService.ImportSettle, cancellationToken);
 
         var delay = TimeSpan.FromSeconds(delayed ? _player.Delay : 0);
         var started = _player.WaitForPlaybackAsync(true, StartTimeout + delay, cancellationToken);

@@ -1,0 +1,83 @@
+@using VRCDollyManager.Models
+@using VRCDollyManager.Services
+@inject IKeypressWatcherService Hotkeys
+@implements IDisposable
+
+<div class="tile">
+    <SwitchRow Label="Global hotkeys" Value="@Hotkeys.Enabled" ValueChanged="enabled => Hotkeys.Enabled = enabled"/>
+</div>
+<div class="pad @OffClass">
+    @foreach (var (action, icon, label) in Actions)
+    {
+        <KeyBinding Target="new HotkeyTarget(action)" Icon="@icon" Label="@label"/>
+    }
+</div>
+<div class="tile @OffClass">
+    <div class="row">
+        <h3>Dollies</h3>
+        <button @ref="_addButton" @onclick="() => _addMenu.OpenByAsync(_addButton)">
+            <Blazicon Svg="Lucide.Plus"/>
+            Add
+        </button>
+    </div>
+    @foreach (var name in BoundDollies)
+    {
+        <KeyBinding @key="name" Target="new HotkeyTarget(HotkeyAction.PlayDolly, name)" Label="@GetDisplayName(name)"
+                    Listening="name == _added" OnDone="() => _added = null"/>
+    }
+</div>
+
+<Menu @ref="_addMenu">
+    @foreach (var dolly in Dollies.Where(d => !Hotkeys.Dollies.Contains(d.Name)))
+    {
+        <button @onclick="() => Add(dolly)">
+            <span>@dolly.GetDisplayName()</span>
+        </button>
+    }
+</Menu>
+
+@code {
+    private static readonly (HotkeyAction Action, SvgIcon Icon, string Label)[] Actions =
+    {
+        (HotkeyAction.Play, Lucide.Play, "Play"),
+        (HotkeyAction.Stop, Lucide.Square, "Stop"),
+        (HotkeyAction.Load, Lucide.MonitorDown, "Load"),
+        (HotkeyAction.Relative, Lucide.PersonStanding, "Relative"),
+        (HotkeyAction.MoreDelay, Lucide.Plus, "More delay"),
+        (HotkeyAction.LessDelay, Lucide.Minus, "Less delay"),
+        (HotkeyAction.PlayChain, Lucide.Clapperboard, "Play chain"),
+        (HotkeyAction.Previous, Lucide.SkipBack, "Previous"),
+        (HotkeyAction.Next, Lucide.SkipForward, "Next"),
+        (HotkeyAction.Shuffle, Lucide.Shuffle, "Shuffle"),
+        (HotkeyAction.Loop, Lucide.Repeat, "Loop"),
+        (HotkeyAction.LookAtMe, Lucide.ScanFace, "Look at me")
+    };
+
+    private Menu _addMenu = null!;
+    private ElementReference _addButton;
+
+    // The dolly that is waiting for its key. It has no row of its own until it gets one.
+    private string? _added;
+
+    [Parameter] public List<Dolly> Dollies { get; set; } = new();
+
+    private string OffClass => Hotkeys.Enabled ? "" : "off";
+
+    private IEnumerable<string> BoundDollies =>
+        _added == null ? Hotkeys.Dollies : Hotkeys.Dollies.Append(_added).Distinct();
+
+    protected override void OnInitialized() => Hotkeys.Changed += OnHotkeysChanged;
+
+    public void Add(Dolly dolly)
+    {
+        _added = dolly.Name;
+        StateHasChanged();
+    }
+
+    private string GetDisplayName(string name) =>
+        Dollies.Find(d => d.Name == name)?.GetDisplayName() ?? Path.GetFileNameWithoutExtension(name);
+
+    private void OnHotkeysChanged(object? sender, EventArgs e) => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Hotkeys.Changed -= OnHotkeysChanged;
+}

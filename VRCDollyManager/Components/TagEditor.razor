@@ -1,85 +1,69 @@
-﻿@using VRCDollyManager.Models
+@using VRCDollyManager.Models
 @using VRCDollyManager.Services
 @inject DollyFileWatcherService DollyService
 
-
-<div class="dolly-details-header">
-    <div class="dolly-details-header-container">
-        <input id="tags" placeholder="Add a tag" autocomplete="off" disabled="@(DollyModel == null)" @onkeydown="HandleTagInput" value="@TagsInput" @oninput="OnTagInput"/>
-        <button class="quiet icon" type="button" title="Add tag" aria-label="Add tag" @onclick="AddTag" disabled="@(!CanAddTag())">
-            <Blazicon Svg="Lucide.Plus"/>
-        </button>
-    </div>
-</div>
-<div class="dolly-details-body">
-    <div class="tag-container">
-        @foreach (var tag in Tags)
-        {
-            <Chip Tag="@tag" CanClick="true" OnClick="RemoveTag"/>
-        }
-    </div>
-</div>
+<section class="panel tag-editor" aria-label="Tags">
+    <input placeholder="Add a tag" aria-label="Add a tag" autocomplete="off" @ref="_input" @bind="_newTag" @bind:event="oninput" @onkeydown="HandleKey"/>
+    @if (Dolly.Tags.Count > 0 || OtherTags.Count > 0)
+    {
+        <div class="tags">
+            @foreach (var tag in Dolly.Tags)
+            {
+                <button @key="tag" class="on" aria-label="Remove @tag" @onclick="() => RemoveTag(tag)">
+                    <span>@tag</span>
+                    <Blazicon Svg="Lucide.X"/>
+                </button>
+            }
+            @foreach (var tag in OtherTags)
+            {
+                <button @key="tag" aria-label="Add @tag" @onclick="() => AddTag(tag)">
+                    <span>@tag</span>
+                    <Blazicon Svg="Lucide.Plus"/>
+                </button>
+            }
+        </div>
+    }
+</section>
 
 @code {
-    [Parameter] public Dolly? DollyModel { get; set; } = null;
-    private string TagsInput { get; set; } = string.Empty;
+    private ElementReference _input;
+    private string _newTag = string.Empty;
 
-    private List<string> Tags { get; set; } = new();
-    
-    protected override void OnParametersSet()
+    [Parameter] public required Dolly Dolly { get; set; }
+    [Parameter] public IEnumerable<string> KnownTags { get; set; } = [];
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    // The ones this dolly doesn't have, narrowed down while typing
+    private List<string> OtherTags => KnownTags
+        .Except(Dolly.Tags, StringComparer.OrdinalIgnoreCase)
+        .Where(tag => tag.Contains(_newTag.Trim(), StringComparison.OrdinalIgnoreCase))
+        .Order(StringComparer.OrdinalIgnoreCase)
+        .ToList();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        Tags = DollyModel?.Tags ?? new();
+        if (firstRender) await _input.FocusAsync();
     }
 
-
-    bool CanAddTag()
+    private async Task HandleKey(KeyboardEventArgs e)
     {
-        if(DollyModel == null) return false;
-        return !string.IsNullOrWhiteSpace(TagsInput) &&
-               !DollyModel.Tags.Contains(TagsInput, StringComparer.OrdinalIgnoreCase);
-    }
-        
+        if (e.Key == "Escape") await OnClose.InvokeAsync();
+        if (e.Key != "Enter" || _newTag.Trim() is not { Length: > 0 } tag) return;
 
-    private void OnTagInput(ChangeEventArgs e)
-    {
-        TagsInput = e.Value?.ToString() ?? string.Empty;
+        _newTag = string.Empty;
+        await AddTag(OtherTags.Find(t => t.Equals(tag, StringComparison.OrdinalIgnoreCase)) ?? tag);
     }
 
-    private void HandleTagInput(KeyboardEventArgs e)
+    private async Task AddTag(string tag)
     {
-        if (e.Key != "Enter") return;
-
-        AddTag();
+        if (Dolly.Tags.Contains(tag, StringComparer.OrdinalIgnoreCase)) return;
+        Dolly.Tags.Add(tag);
+        await DollyService.UpdateDollyAsync(Dolly);
     }
 
-    private void AddTag()
+    private async Task RemoveTag(string tag)
     {
-        if (!CanAddTag() || DollyModel == null) return;
-        DollyModel.Tags.Add(TagsInput);
-        TagsInput = string.Empty;
-        DollyService.UpdateDollyAsync(DollyModel);
+        Dolly.Tags.Remove(tag);
+        await DollyService.UpdateDollyAsync(Dolly);
     }
-
-    private void UpdateTags(ChangeEventArgs e)
-    {
-        if(DollyModel == null) return;
-        
-        var tagString = e.Value?.ToString();
-        if (!string.IsNullOrWhiteSpace(tagString))
-        {
-            DollyModel.Tags = tagString.Split(',').Select(t => t.Trim()).Where(t => !string.IsNullOrEmpty(t)).ToList();
-            DollyService.UpdateDollyAsync(DollyModel);
-        }
-    }
-
-    private void RemoveTag(string tag)
-    {
-        if(DollyModel == null) return;
-        DollyModel.Tags.Remove(tag);
-        DollyService.UpdateDollyAsync(DollyModel);
-    }
-    
-    
-    
-    
 }

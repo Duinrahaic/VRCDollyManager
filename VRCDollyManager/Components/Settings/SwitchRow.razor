@@ -1,0 +1,12 @@
+<label class="row">
+    <span>@Label</span>
+    @Error
+    <input class="switch" type="checkbox" role="switch" checked="@Value" @onclick:preventDefault @onclick="() => ValueChanged.InvokeAsync(!Value)"/>
+</label>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter] public string Error { get; set; } = string.Empty;
+    [Parameter] public bool Value { get; set; }
+    [Parameter] public EventCallback<bool> ValueChanged { get; set; }
+}

@@ -1,0 +1,72 @@
+@using VRCDollyManager.Models
+@using VRCDollyManager.Services
+@inject DollyPlayerService Player
+@inject IKeypressWatcherService Hotkeys
+@implements IDisposable
+
+<header>
+    <PanelTitle Title="Dollies" Description="All your saved VRChat camera paths, ready to preview and play."/>
+    <span class="spacer"></span>
+    <button class="ghost icon @(_refreshing ? "refreshing" : "")" aria-label="Refresh" @onclick="Refresh">
+        <Blazicon Svg="Lucide.RefreshCw"/>
+    </button>
+</header>
+<div class="bar">
+    <div class="search">
+        <Blazicon Svg="Lucide.Search"/>
+        <input placeholder="Search @Dollies.Count dollies" aria-label="Search" @bind="_filter" @bind:event="oninput"/>
+    </div>
+</div>
+<ul class="list">
+    <Virtualize Items="FilteredDollies" ItemSize="32" SpacerElement="li">
+        <ItemContent Context="dolly">
+            <li @key="dolly.Name" class="row @(dolly == SelectedDolly ? "selected" : "")"
+                @oncontextmenu="e => OnOpenMenu.InvokeAsync((dolly, e))" @oncontextmenu:preventDefault>
+                <button class="name" data-tip="@dolly.GetDisplayName()" @onclick="() => SelectedDollyChanged.InvokeAsync(dolly == SelectedDolly ? null : dolly)">@dolly.GetDisplayName()</button>
+                @if (Hotkeys.Enabled && Hotkeys.GetHotkey(new HotkeyTarget(HotkeyAction.PlayDolly, dolly.Name)) is { } hotkey)
+                {
+                    <kbd>@string.Join("+", hotkey)</kbd>
+                }
+                @if (dolly.Name == Player.LoadedName)
+                {
+                    <span class="loaded" role="img" aria-label="Loaded">
+                        <Blazicon Svg="Lucide.MonitorDown"/>
+                    </span>
+                }
+            </li>
+        </ItemContent>
+        <EmptyContent>
+            <li class="empty">@(_filter.Length == 0 ? "Drop a dolly file here" : "No matches")</li>
+        </EmptyContent>
+    </Virtualize>
+</ul>
+@code
+{
+    private string _filter = string.Empty;
+    private bool _refreshing;
+
+    [Parameter] public List<Dolly> Dollies { get; set; } = new();
+    [Parameter] public Dolly? SelectedDolly { get; set; }
+    [Parameter] public EventCallback<Dolly?> SelectedDollyChanged { get; set; }
+    [Parameter] public EventCallback<(Dolly Dolly, MouseEventArgs Mouse)> OnOpenMenu { get; set; }
+    [Parameter] public EventCallback OnRefresh { get; set; }
+
+    private List<Dolly> FilteredDollies => string.IsNullOrWhiteSpace(_filter)
+        ? Dollies
+        : Dollies.Where(dolly => dolly.Tags.Append(dolly.Name).Append(dolly.Alias)
+            .Any(text => text.Contains(_filter, StringComparison.OrdinalIgnoreCase))).ToList();
+
+    protected override void OnInitialized() => Hotkeys.Changed += OnHotkeysChanged;
+
+    private async Task Refresh()
+    {
+        _refreshing = true;
+        await Task.Delay(1000);
+        await OnRefresh.InvokeAsync();
+        _refreshing = false;
+    }
+
+    private void OnHotkeysChanged(object? sender, EventArgs e) => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Hotkeys.Changed -= OnHotkeysChanged;
+}

@@ -1,0 +1,71 @@
+@using VRCDollyManager.Services
+@inject DollyFileWatcherService DollyService
+
+<div class="about">
+    <header>
+        <img src="images/DollyManagerLogo.png" alt=""/>
+        <div>
+            <h3>Dolly Manager</h3>
+            <span>Version @DollyService.GetVersion()</span>
+        </div>
+        <nav class="profiles" aria-label="Duinrahaic">
+            @foreach (var (icon, label, url) in Profiles)
+            {
+                <a href="@url" target="_blank" aria-label="@label" data-tip="@label"><i class="@icon"></i></a>
+            }
+        </nav>
+    </header>
+    <nav class="links" aria-label="Dolly Manager links">
+        @foreach (var (icon, label, url) in Links)
+        {
+            <a class="tile" href="@url" target="_blank"><i class="@icon"></i>@label</a>
+        }
+    </nav>
+    <p>
+        Built with
+        @for (var i = 0; i < Credits.Length; i++)
+        {
+            var (name, url) = Credits[i];
+            var after = i == Credits.Length - 1 ? "." : i == Credits.Length - 2 ? " and " : ", ";
+            <a href="@url" target="_blank">@name</a>@after
+        }
+    </p>
+</div>
+
+@code {
+    private static readonly (string Icon, string Label, string Url)[] Links =
+    {
+        ("fa-solid fa-book-open", "User guide", "https://www.duinrahaic.app/dollymanager"),
+        ("fa-brands fa-discord", "Discord", "https://discord.gg/aZQfy6H9fA"),
+        ("fa-solid fa-code", "Source code", "https://github.com/Duinrahaic/VRCDollyManager"),
+        ("fa-solid fa-heart", "Ko-fi", "https://ko-fi.com/duinrahaic"),
+        ("fa-brands fa-patreon", "Patreon", "https://www.patreon.com/duinrahaic"),
+        ("fa-solid fa-store", "Booth", "https://duinrahaic.booth.pm/")
+    };
+
+    private static readonly (string Icon, string Label, string Url)[] Profiles =
+    {
+        ("fa-solid fa-globe", "Website", "https://www.duinrahaic.app"),
+        ("fa-brands fa-github", "GitHub", "https://github.com/duinrahaic"),
+        ("fa-brands fa-bluesky", "Bluesky", "https://bsky.app/profile/duinrahaic.app"),
+        ("fa-brands fa-x-twitter", "X", "https://x.com/duinrahaic")
+    };
+
+    private static readonly (string Name, string Url)[] Credits =
+    {
+        ("Blazor", "https://dotnet.microsoft.com/apps/aspnet/web-apps/blazor"),
+        ("Avalonia", "https://avaloniaui.net/"),
+        ("ReactiveUI", "https://www.reactiveui.net/"),
+        ("Entity Framework Core", "https://learn.microsoft.com/ef/core/"),
+        ("SQLite", "https://www.sqlite.org/"),
+        ("CoreOSC", "https://github.com/LucHeart/CoreOSC-UTF8-ASYNC"),
+        ("OscQueryLibrary", "https://github.com/Natsumi-sama/OscQueryLibrary"),
+        ("OpenVR", "https://github.com/ValveSoftware/openvr"),
+        ("Velopack", "https://velopack.io/"),
+        ("Serilog", "https://serilog.net/"),
+        ("Three.js", "https://threejs.org/"),
+        ("Blazicons", "https://github.com/kyleherzog/Blazicons"),
+        ("Lucide", "https://lucide.dev/"),
+        ("Font Awesome", "https://fontawesome.com/")
+    };
+}

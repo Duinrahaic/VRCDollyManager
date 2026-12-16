@@ -1,0 +1,87 @@
+@import "variables";
+
+.list
+{
+  flex: 1 1 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0 0.375rem 0.375rem;
+  list-style: none;
+  overflow: hidden auto;
+  overflow-anchor: none;
+
+  .row
+  {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: $row-height; // The list's ItemSize is this at a 16px root
+    padding-right: $gap;
+    border-radius: $radius-control;
+
+    &:hover
+    {
+      background: $surface-hover;
+    }
+
+    &.selected
+    {
+      background: $selected;
+
+      .name
+      {
+        font-weight: 600;
+      }
+    }
+
+    button.icon
+    {
+      width: 1.5rem;
+      height: 1.5rem;
+
+      @include icon-size($icon-small);
+
+      &:hover:enabled
+      {
+        background: rgba($on-surface, 0.14);
+      }
+    }
+  }
+
+  .name
+  {
+    display: block;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+    padding: 0 0.625rem;
+    font-weight: normal;
+    text-align: left;
+    background: transparent;
+
+    @include ellipsis;
+  }
+
+  kbd
+  {
+    flex-shrink: 0;
+    font: inherit;
+    font-size: $text-small;
+    color: $muted;
+  }
+
+  .loaded
+  {
+    display: flex;
+    color: $secondary;
+
+    @include icon-size($icon-small);
+  }
+
+  .empty
+  {
+    padding: $gap;
+    text-align: center;
+    color: $muted;
+  }
+}

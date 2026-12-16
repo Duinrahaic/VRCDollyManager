@@ -62,7 +62,7 @@ public sealed class UpdateService : IHostedService, IDisposable
     public bool IsChannelSwitch => _update?.IsDowngrade == true;
 
     /// <summary>The channel the running build was packed for.</summary>
-    private static UpdateChannel InstalledChannel =>
+    public static UpdateChannel InstalledChannel =>
         VelopackLocator.Current.Channel == DevChannel ? UpdateChannel.Dev : UpdateChannel.Stable;
 
     public UpdateService(ILogger<UpdateService> logger)

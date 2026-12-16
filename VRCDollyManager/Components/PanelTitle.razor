@@ -1,0 +1,18 @@
+@* A side panel's title, with a button that says what the panel is *@
+<h2>@Title</h2>
+<button class="ghost icon info" aria-label="About @Title" @ref="_button" @onclick="() => _about.OpenByAsync(_button)">
+    <Blazicon Svg="Lucide.Info"/>
+</button>
+
+<Menu @ref="_about">
+    <p>@Description</p>
+</Menu>
+
+@code {
+    private ElementReference _button;
+    private Menu _about = null!;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired] public string Description { get; set; } = string.Empty;
+}

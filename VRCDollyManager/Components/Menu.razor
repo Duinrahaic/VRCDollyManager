@@ -1,0 +1,16 @@
+@inject IJSRuntime JS
+
+@* A native popover, so a click outside it or Escape closes it. Opening and placing it is in wwwroot/js/overlays.js. *@
+<div class="menu" popover @ref="_menu">
+    @ChildContent
+</div>
+
+@code {
+    private ElementReference _menu;
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    public ValueTask OpenAtAsync(double x, double y) => JS.InvokeVoidAsync("Overlays.openMenuAt", _menu, x, y);
+
+    public ValueTask OpenByAsync(ElementReference button) => JS.InvokeVoidAsync("Overlays.openMenuBy", _menu, button);
+}

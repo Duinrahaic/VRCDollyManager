@@ -64,6 +64,10 @@ public static class AppLog
         Log.CloseAndFlush();
     }
 
+    /// <summary>Finds the newest log, or null when there is none. The date in the names sorts them.</summary>
+    public static string? FindLatest() =>
+        Directory.Exists(Folder) ? Directory.GetFiles(Folder, "*.log").Max(StringComparer.Ordinal) : null;
+
     public static void OpenFolder()
     {
         Directory.CreateDirectory(Folder);

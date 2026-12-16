@@ -1,5 +1,4 @@
 @import "variables";
-@import "animations";
 
 // The whole interface scales with the window: 16px at 800x480, 22px at 1920x1080.
 // Whole pixels keep the list rows even.
@@ -10,355 +9,243 @@ html
 
 html, body
 {
-  font-family: Arial, sans-serif;
+  height: 100%;
   margin: 0;
-  background: $background;
-  position: relative;
-  width: 100%;
-  height: 100%;
   overflow: hidden;
+  font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  color: $on-surface;
+  background: $background;
+  user-select: none;
 }
 
-.app
+*
 {
-  width: 100%;
-  height: 100%;
-  position: relative;
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: $control-hover transparent;
 }
 
+svg
+{
+  flex-shrink: 0;
+}
 
 .app-fileDrop
 {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background-color: rgba(0, 0, 0, 0.7);
+  inset: 0;
+  z-index: 9999;
   display: none;
   align-items: center;
   justify-content: center;
-  z-index: 9999;
-  color: white;
   font-size: 2rem;
+  background: rgba(0, 0, 0, 0.7);
 }
 
-
+// A length, so that everything placed by it moves along with the side panel
+@property --view-left
+{
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
 
 .app-frame
 {
-  display: flex;
-  flex-direction: column;
-  gap: $gap;
-  box-sizing: border-box;
-  width: 100vw;
+  --view-left: #{$edge + $rail-width};
+  position: relative;
   height: 100vh;
-  padding: $gap;
+  font-size: $text;
+  transition: --view-left $slide;
 
-  .app-frame-header
+  &.panel-open
   {
-	display: flex;
-	flex-direction: row;
-	justify-content: start;
-	align-items: center;
-	color: $on-background;
-	gap: $gap;
-	
-	.logo{
-	  width: $bar-height;
-	  height: $bar-height;
-	  margin: 0 0.25rem 0 0.5rem;
-	  display: flex;
-	  align-items: center;
-	  justify-content: center;
- 
-	}
-	
-	button
-	{
-	  &#refresh
-	  {
-		color: $on-background;
-		cursor: pointer;
-		width: $bar-height;
-		height: $bar-height;
-		padding: 0;
-		background: transparent;
-
-		svg
-		{
-		  width: $icon;
-		  height: $icon;
-		}
-		
-		&.refreshing
-		{
-		  svg
-		  {
-			animation: spin 1s linear infinite;
-			color: $primary;
-		  }
-		  
-		  pointer-events: none;
-		  
-		}
-		
-		&:hover
-		{
-		  background: $surface;
-		  border-radius: 8px;
-		}
-		
-	  }
-	  
-	  
-	}
-	
-	
-	.button-group
-	{
-	  margin-left: auto;
-	  display: flex;
-	  flex-direction: row;
-	  gap: 8px;
-	}
-	
-	
-  }
-  
-  .app-details-container
-  {
-	display: flex;
-	border-radius: 8px;
-	position: relative;
-	overflow: hidden;
-	flex: 2 1 0;
-	min-width: 0;
-	
-	.app-details-container
-	{
-	  position: absolute;
-	  top: 0;
-	  left: 0;
-	  height: 100%;
-	  width: 100%;
-	  opacity: 0;
-	  background: $surface;
-	  display: flex;
-	  flex-direction: column;
-	  pointer-events: none;
-	  &.visible
-	  {
-		opacity: 1;
-		z-index: 1;
-		pointer-events: unset;
-	  }
-	  
-	  .dolly-details-header
-	  {
-		margin-top: $bar-height;
-		padding: 0 $gap $gap;
-		border-bottom: 1px solid $background;
-	  }
-
-	  .dolly-details-header-container, .dolly-details-footer-container
-	  {
-		display: flex;
-		align-items: center;
-		gap: 0.25rem;
-
-		input
-		{
-		  flex-grow: 1;
-		  min-width: 0;
-		  height: $control-height;
-		  box-sizing: border-box;
-		  padding: 0 0 0 0.5rem;
-		  font-size: $text;
-		  background: $background;
-		  color: $on-surface;
-		  border: none;
-		  border-radius: 6px;
-		  outline: 1px solid transparent;
-		  transition: outline-color 0.2s ease-in-out;
-
-		  &:focus
-		  {
-			outline-color: $primary;
-		  }
-
-		  &::placeholder
-		  {
-			color: $muted;
-		  }
-		}
-	  }
-
-	  .dolly-details-body
-	  {
-		flex-grow: 1;
-		padding: $gap;
-		overflow: hidden auto;
-	  }
-
-	  .dolly-details-footer
-	  {
-		padding: 0.25rem $gap;
-		border-top: 1px solid $background;
-
-		.dolly-details-footer-container
-		{
-		  justify-content: center;
-		  gap: $gap;
-		}
-	  }
-	}
-
-	.app-details-container-options
-	{
-	  width: 100%;
-	  height: $bar-height;
-	  position: absolute;
-	  display: flex;
-	  flex-direction: row;
-	  align-items: center;
-	  z-index: 2;
-	  border-radius: 8px;
-	  color: $on-surface;
-	  backdrop-filter: blur(4px) saturate(150%);
-	}
-  }
-  
-  .app-frame-content-container
-  {
-	display: flex;
-	flex-direction: column;
-	flex-grow: 1;
-	min-height: 0;
-	gap: $gap;
-	position: relative;
-	
-	.app-frame-content
-	{
-	  display: flex;
-	  flex-direction: column;
-
-	  &:first-child
-	  {
-		flex-grow: 1;
-		min-height: 0;
-	  }
-
-	  #content
-	  {
-		align-items: unset;
-		min-height: 0;
-		overflow: hidden;
-		flex-direction: column;
-	  }
-
-	  // Larger than the buttons in the panels, as these are the main actions
-	  #options > button
-	  {
-		height: $bar-height;
-		padding: 0 1rem;
-
-		svg
-		{
-		  width: $icon;
-		  height: $icon;
-		}
-	  }
-
-	  .app-frame-row
-	  {
-		display: flex;
-		flex-direction: row !important;
-		justify-content: start;
-		align-items: center;
-		gap: $gap;
-		border-radius: 8px;
-		background: $surface;
-	  }
-	}
+    --view-left: #{$edge * 2 + $rail-width + $side-width};
   }
 }
 
-.tag-container
+.panel
 {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
+  background: $panel;
+  border-radius: $radius;
 }
 
-.dolly-list
+.rail
 {
+  position: absolute;
+  top: $edge;
+  bottom: $edge;
+  left: $edge;
   flex-direction: column;
-  flex-wrap: nowrap;
+  align-items: center;
   gap: 0.25rem;
-  margin: 0;
+  width: $rail-width;
+  padding: $gap 0;
 
-  .dolly-item
+  img
   {
-	display: flex;
-	align-items: center;
-	gap: $gap;
-	box-sizing: border-box;
-	height: $control-height;
-	padding: 0 $gap;
-	border-radius: 6px;
-	background: darken($surface, 5%);
-	color: $on-surface;
-	font-size: $text;
-	cursor: pointer;
-	user-select: none;
-	transition: background 0.2s ease-in-out;
+    width: 2rem;
+    margin: 0.25rem 0 $gap;
+  }
 
-	&:hover
-	{
-	  background: $surface-hover;
-	}
+  button.icon
+  {
+    position: relative;
+    width: 2.25rem;
+    height: 2.25rem;
 
-	&.selected
-	{
-	  background: $selected;
-	}
+    @include icon-size(1.3125rem);
+  }
 
-	&.playing
-	{
-	  color: lighten($primary, 15%);
-	}
-
-	svg
-	{
-	  flex-shrink: 0;
-	  height: $icon-small;
-	  width: $icon-small;
-	}
-
-	span
-	{
-	  flex-grow: 1;
-	  overflow: hidden;
-	  text-overflow: ellipsis;
-	  white-space: nowrap;
-	}
+  .count
+  {
+    position: absolute;
+    top: -0.125rem;
+    right: -0.125rem;
+    min-width: 1.0625rem;
+    padding: 0 0.25rem;
+    font-size: 0.625rem;
+    line-height: 1.0625rem;
+    background: $control-hover;
+    border-radius: 1rem;
   }
 }
 
-*::-webkit-scrollbar
+.side
 {
-  width: 10px;
+  position: absolute;
+  top: $edge;
+  bottom: $edge;
+  left: $edge * 2 + $rail-width;
+  flex-direction: column;
+  width: $side-width;
+  visibility: hidden; // Keeps its state and scroll position while it is closed
+  transform: translateX(calc(-100% - #{$edge}));
+  clip-path: inset(0 0 0 100%); // Slides out from the rail's edge, not over the rail
+  transition: transform $slide, clip-path $slide, visibility $slide;
+
+  &.on
+  {
+    visibility: visible;
+    transform: translateX(0);
+    clip-path: inset(0 0 0 (-$edge));
+  }
+
+  > header
+  {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.125rem;
+    padding: 0.4375rem 0.4375rem 0 1rem;
+  }
+
+  h2
+  {
+    margin: 0;
+    font-size: $text-title;
+    font-weight: 600;
+  }
+
+  .info
+  {
+    color: $muted;
+
+    @include icon-size($icon-small);
+  }
+
+  .footer
+  {
+    flex-shrink: 0;
+    border-top: 1px solid $control;
+  }
 }
 
-*::-webkit-scrollbar-thumb
+.bar
 {
-  background: $control-hover content-box;
-  border: 2px solid transparent;
-  border-radius: 5px;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.4375rem;
 
-  &:hover
+  &.transport
   {
-	background-color: lighten($control-hover, 15%);
+    justify-content: center;
+  }
+}
+
+.spacer
+{
+  flex-grow: 1;
+}
+
+.playback-area
+{
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: var(--view-left);
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: $gap;
+  padding: $edge;
+  pointer-events: none;
+
+  > *
+  {
+    pointer-events: auto;
+  }
+}
+
+.playback
+{
+  align-items: center;
+  gap: 0.375rem;
+  max-width: 100%;
+  padding: 0.4375rem;
+
+  .now
+  {
+    min-width: 0;
+    padding: 0 0.375rem;
+
+    @include ellipsis;
+  }
+}
+
+// Only the icon where the name needs the room
+@container (max-width: 36rem)
+{
+  .playback .load
+  {
+    width: $control-height;
+    padding: 0;
+
+    span
+    {
+      display: none;
+    }
+  }
+}
+
+// Too narrow for one line: the name goes above the buttons
+@container (max-width: 25rem)
+{
+  .playback
+  {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 17.75rem;
+
+    .now
+    {
+      order: -1;
+      flex: 0 0 100%;
+      text-align: center;
+    }
   }
 }

@@ -12,11 +12,16 @@ public class DollyPlayerService : IDisposable
 {
     public const int MaxDelay = 5;
 
+    /// <summary>VRChat needs a moment to apply an import before playing.</summary>
+    public static readonly TimeSpan ImportSettle = TimeSpan.FromMilliseconds(300);
+
+    private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(1);
+
     private readonly IOscService _osc;
     private bool _relative;
     private int _delay;
 
-    /// <summary>Raised when <see cref="IsPlaying"/>, <see cref="Relative"/> or <see cref="Delay"/> changes.</summary>
+    /// <summary>Raised when <see cref="IsPlaying"/>, <see cref="LoadedName"/>, <see cref="Relative"/> or <see cref="Delay"/> changes.</summary>
     public event EventHandler? StateChanged;
 
     /// <summary>Raised with VRChat's reported playback state every time it sends <c>/dolly/Play</c>.</summary>
@@ -30,6 +35,9 @@ public class DollyPlayerService : IDisposable
     }
 
     public bool IsPlaying { get; private set; }
+
+    /// <summary>File name of the dolly last sent to VRChat, which is the one that plays. Null after VRChat closes.</summary>
+    public string? LoadedName { get; private set; }
 
     /// <summary>The camera's Look-At-Me state as last reported by VRChat, or null if it hasn't reported one yet.</summary>
     public bool? LookAtMe { get; private set; }
@@ -61,14 +69,26 @@ public class DollyPlayerService : IDisposable
         if (!Relative)
         {
             _osc.SendMessage("/dolly/Import", dolly.GetDollyFilePath());
+            SetLoaded(dolly.Name);
             return;
         }
 
         var path = dolly.GetRelativeDollyKeyframes();
         if (path == null) return;
         _osc.SendMessage("/dolly/Import", path);
+        SetLoaded(dolly.Name);
         await Task.Delay(100);
         File.Delete(path);
+    }
+
+    /// <summary>Loads a dolly and starts it after <see cref="Delay"/>, in place of any that is playing.</summary>
+    public async Task LoadAndPlayAsync(Dolly dolly)
+    {
+        // VRChat ignores an import while it plays.
+        if (IsPlaying) await StopAsync(CancellationToken.None);
+        await ImportAsync(dolly);
+        await Task.Delay(ImportSettle);
+        Play();
     }
 
     /// <summary>Starts playback after <see cref="Delay"/>.</summary>
@@ -82,6 +102,14 @@ public class DollyPlayerService : IDisposable
     {
         _osc.SendMessage("/dolly/Play", false);
         SetPlaying(false);
+    }
+
+    /// <summary>Stops playback and gives VRChat time to confirm.</summary>
+    public async Task StopAsync(CancellationToken cancellationToken)
+    {
+        var stopped = WaitForPlaybackAsync(false, StopTimeout, cancellationToken);
+        Stop();
+        await stopped;
     }
 
     public void SetLookAtMe(bool enabled) => _osc.SendMessage("/usercamera/LookAtMe", enabled);
@@ -129,7 +157,15 @@ public class DollyPlayerService : IDisposable
 
     private void OnConnectionStateChanged(object? sender, OSCServiceConnectionEvent e)
     {
-        if (!e.Connected) SetPlaying(false);
+        if (e.Connected) return;
+        SetPlaying(false);
+        SetLoaded(null);
+    }
+
+    private void SetLoaded(string? name)
+    {
+        LoadedName = name;
+        StateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void SetPlaying(bool playing)
