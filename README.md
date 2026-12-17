@@ -13,6 +13,7 @@
 [How To Use](#how-to-use) •
 [Support](#support) •
 [Other Projects](#other-projects) •
+[AI Disclosure](#ai-disclosure) •
 [License](#license)
 
 </div>
@@ -119,6 +120,10 @@ For additional support, please consider joining my discord server [here](https:/
 - [VRCPictureToClipboard](https://github.com/Duinrahaic/VRCPictureToClipboard) - A tool to copy the latest picture from VRChat to your clipboard.
 
 
+
+## AI Disclosure
+
+I created and maintained Dolly Manager before using AI tools. I now use them to help with code and documentation. The project's direction, code style, and quality standards are still my own.
 
 ## License
 
